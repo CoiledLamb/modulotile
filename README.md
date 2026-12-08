@@ -23,7 +23,7 @@ All 8 styles share the same grid and advance widths, so you can mix, swap or sta
 | **Dot** | Round beads | Pinpoint → plump |
 | **Origami** | Faceted | 45° diamonds → chamfered prisms |
 | **Checker** | Alternating bits | Sparse checkerboard → dense |
-| **Color** | Two-tone (`COLR`) | Wireframe over fill, 4 built-in palettes |
+| **Color** | Two-tone (`COLR`) | Wireframe over fill, 4 built-in palettes (Glaze, Kiln, Slate, Ink) |
 
 ## Axes
 
@@ -73,7 +73,7 @@ Three styles were renamed in v2.0.0. Update your `font-family` names and file pa
 | `Modulotile Hybrid` | `Modulotile Inlay` |
 | `Modulotile Binary` | `Modulotile Checker` |
 
-The color palettes kept their colors. Everything else is unchanged apart from the two new axes, which default to off.
+Modulotile Color's four built-in palettes changed: they're now Glaze, Kiln, Slate and Ink (`base-palette` 0–3). If you relied on the old colors, set them back with `override-colors`. Everything else is unchanged apart from the two new axes, which default to off.
 
 ## Hacking on the glyphs
 

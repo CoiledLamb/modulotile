@@ -92,10 +92,10 @@ ALL_STYLES = ["Solid", "Mesh", "Inlay", "Stencil", "Dot", "Origami", "Checker", 
 
 # Built-in CPAL palettes for Modulotile Color: [(fill_rgba, frame_rgba), ...]
 COLOR_PALETTES: List[List[Tuple[float, float, float, float]]] = [
-    [(1.00, 0.35, 0.12, 1.0), (0.90, 0.95, 1.00, 1.0)],  # 0: Signal Synth
-    [(0.00, 0.94, 1.00, 1.0), (0.03, 0.07, 0.05, 1.0)],  # 1: Electric Rave
-    [(0.22, 1.00, 0.08, 1.0), (0.04, 0.16, 0.07, 1.0)],  # 2: Acid Matrix
-    [(1.00, 0.16, 0.52, 1.0), (1.00, 0.94, 0.96, 1.0)],  # 3: Hyper Synth
+    [(0.165, 0.631, 0.596, 1.0), (0.800, 0.800, 0.800, 1.0)],  # 0: Glaze
+    [(0.769, 0.392, 0.231, 1.0), (0.957, 0.902, 0.831, 1.0)],  # 1: Kiln
+    [(0.800, 0.800, 0.800, 1.0), (0.353, 0.353, 0.353, 1.0)],  # 2: Slate
+    [(0.078, 0.075, 0.067, 1.0), (0.608, 0.580, 0.522, 1.0)],  # 3: Ink
 ]
 
 # Unicode-range web subset slices — covers 100% of encoded cmap with zero overlap!
