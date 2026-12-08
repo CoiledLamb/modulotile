@@ -2,7 +2,7 @@
 Procedural 4x2 Technique-Matched Poster Specimen Generator for Modulotile.
 
 Renders 8 framed Swiss/editorial print posters—one for each Modulotile variable
-style (Solid, Mesh, Inlay, Stencil, Dot, Origami, Checker, Color)—where each
+style (Solid, Mesh, Inlay, Mosaic, Bead, Facet, Checker, Color)—where each
 poster's artwork is generated using the EXACT geometric rendering technique of
 its own font style, modulated by smooth wave fields.
 
@@ -247,7 +247,7 @@ def art_03_hybrid(w: int, h: int, bg: RGB, fg: RGB, _: RGB | None = None) -> Ima
 
 
 def art_04_stencil(w: int, h: int, bg: RGB, fg: RGB, _: RGB | None = None) -> Image.Image:
-    """04 STENCIL: Positive floating 2x2 cutout islands modulating from sparse dots to tight stencil."""
+    """04 MOSAIC: Positive floating 2x2 cutout islands modulating from sparse dots to tight stencil."""
     im = Image.new("RGB", (w, h), bg)
     draw = ImageDraw.Draw(im)
     sub_cols = 12
@@ -257,14 +257,14 @@ def art_04_stencil(w: int, h: int, bg: RGB, fg: RGB, _: RGB | None = None) -> Im
         for c in range(sub_cols):
             x, y = c * sub, r * sub
             u = wave_field((c + 0.5) / sub_cols, (r + 0.5) / sub_rows, seed=3.4)
-            # Island gap shrinks smoothly as u rises (exact Stencil wght axis!)
+            # Island gap shrinks smoothly as u rises (exact Mosaic wght axis!)
             gap = sub * (0.36 - u * 0.30)
             draw.rectangle([x + gap, y + gap, x + sub - gap, y + sub - gap], fill=fg)
     return im
 
 
 def art_05_dot(w: int, h: int, bg: RGB, fg: RGB, _: RGB | None = None) -> Image.Image:
-    """05 DOT LED: Fluid wave quantized into a circular LED dot matrix (exact Dot radius axis)."""
+    """05 BEAD: Fluid wave quantized into a circular LED dot matrix (exact Bead radius axis)."""
     im = Image.new("RGB", (w, h), bg)
     draw = ImageDraw.Draw(im)
     cols = 14
@@ -281,7 +281,7 @@ def art_05_dot(w: int, h: int, bg: RGB, fg: RGB, _: RGB | None = None) -> Image.
 
 
 def art_06_origami(w: int, h: int, bg: RGB, fg: RGB, _: RGB | None = None) -> Image.Image:
-    """06 ORIGAMI: 45° diamond crystals morphing smoothly into chamfered octagonal prisms."""
+    """06 FACET: 45° diamond crystals morphing smoothly into chamfered octagonal prisms."""
     im = Image.new("RGB", (w, h), bg)
     draw = ImageDraw.Draw(im)
     cols = 10
@@ -293,7 +293,7 @@ def art_06_origami(w: int, h: int, bg: RGB, fg: RGB, _: RGB | None = None) -> Im
             u = wave_field((c + 0.5) / cols, (r + 0.5) / rows, seed=4.7)
             gap = step * (0.16 - u * 0.11)
             inner_half = 0.5 * step - gap
-            # Exact Origami chamfer interpolation: sharp diamond -> bold chamfered octagon!
+            # Exact Facet chamfer interpolation: sharp diamond -> bold chamfered octagon!
             chamfer = inner_half * (0.95 - u * 0.68)
             draw_chamfered_poly(draw, x + gap, y + gap, x + step - gap, y + step - gap, chamfer, fg)
     return im
@@ -359,7 +359,7 @@ def draw_vf_text(
     fill_color: RGB | None = None,
 ) -> None:
     if style == "Color" and fill_color is not None:
-        f_fill = ImageFont.truetype(str(DIST / "Modulotile-Stencil-VF.ttf"), size)
+        f_fill = ImageFont.truetype(str(DIST / "Modulotile-Mosaic-VF.ttf"), size)
         f_fill.set_variation_by_axes([1000 - wght, wdth, slnt, 0, 0])
         draw.text(pos, text, font=f_fill, fill=fill_color, anchor=anchor)
         f_frame = ImageFont.truetype(str(DIST / "Modulotile-Mesh-VF.ttf"), size)
@@ -496,13 +496,13 @@ def main() -> None:
     # (idx, style, title, subtitle, art_fn, frame_bg, art_bg, art_fg, ink, wght, accent)
     specs = [
         # Row 1: Warm Sand, Petrol Teal, Periwinkle Violet, Ochre Gold
-        ("01", "Solid",   "SOLID",   "MOSAIC",   art_01_solid,   (226, 217, 202), (16, 17, 20), (226, 217, 202), (18, 19, 22),  480, None),
+        ("01", "Solid",   "SOLID",   "TILE",     art_01_solid,   (226, 217, 202), (16, 17, 20), (226, 217, 202), (18, 19, 22),  480, None),
         ("02", "Mesh",    "MESH",    "WIREFRAME",art_02_reverse, (56, 134, 154),  (13, 18, 22), (76, 166, 188),  (12, 16, 20),  540, None),
         ("03", "Inlay",   "INLAY",   "ARC INLAY", art_03_hybrid,  (126, 114, 218), (15, 14, 24), (144, 132, 236), (15, 14, 24),  460, None),
-        ("04", "Stencil", "STENCIL", "CUTOUT",   art_04_stencil, (206, 152, 54),  (17, 16, 14), (220, 166, 66),  (16, 15, 14),  840, None),
+        ("04", "Mosaic", "MOSAIC", "CUTOUT",   art_04_stencil, (206, 152, 54),  (17, 16, 14), (220, 166, 66),  (16, 15, 14),  840, None),
         # Row 2: Signal Vermilion, Sage Mint, Blush Rose, Cool Silver + Signal Orange COLR
-        ("05", "Dot",     "DOT",     "BEADS",   art_05_dot,     (218, 84, 52),   (16, 14, 14), (236, 98, 64),   (16, 14, 14),  840, None),
-        ("06", "Origami", "ORIGAMI", "PRISM",    art_06_origami, (118, 186, 148), (14, 19, 17), (132, 204, 164), (14, 19, 17),  740, None),
+        ("05", "Bead",    "BEAD",     "BEADS",   art_05_dot,     (218, 84, 52),   (16, 14, 14), (236, 98, 64),   (16, 14, 14),  840, None),
+        ("06", "Facet", "FACET", "PRISM",    art_06_origami, (118, 186, 148), (14, 19, 17), (132, 204, 164), (14, 19, 17),  740, None),
         ("07", "Checker", "CHECKER", "QUILT",  art_07_binary,  (224, 126, 162), (18, 14, 17), (238, 142, 178), (18, 14, 17),  620, None),
         ("08", "Color",   "COLOR",   "COLR V0",  art_08_color,   (222, 226, 234), (15, 17, 24), (232, 240, 252), (24, 28, 44),  400, (255, 90, 31)),
     ]
