@@ -19,9 +19,9 @@ All 8 styles share the same grid and advance widths, so you can mix, swap or sta
 | **Solid** | Blocky tiles | Separated tiles → fused blocks |
 | **Mesh** | Wireframe 2×2 grid | Hairline frame → heavy frame |
 | **Inlay** | Solid + wireframe | Solid squares, outlined curved corners |
-| **Stencil** | Cut-out islands | Sparse islands → tight stencil |
-| **Dot** | Round beads | Pinpoint → plump |
-| **Origami** | Faceted | 45° diamonds → chamfered prisms |
+| **Mosaic** | Cut-out islands | Sparse islands → tight stencil |
+| **Bead** | Round beads | Pinpoint → plump |
+| **Facet** | Faceted | 45° diamonds → chamfered prisms |
 | **Checker** | Alternating bits | Sparse checkerboard → dense |
 | **Color** | Two-tone (`COLR`) | Wireframe over fill, 4 built-in palettes (Glaze, Kiln, Slate, Ink) |
 
@@ -41,7 +41,7 @@ All 8 styles share the same grid and advance widths, so you can mix, swap or sta
 
 - **639 glyphs per style:** Pan-European Latin, full Cyrillic (Russian, Ukrainian, Belarusian, Balkan), math and currency symbols, composed accented small caps.
 - **OpenType features:** variable kerning (`kern`), arrow and math ligatures (`->`, `<-`, `<->`, `!=`, `<=`, `>=`, `...`), small caps (`smcp`/`c2sc`), narrow caps (`ss01`), wide lowercase (`ss02`), clean alternates (`ss03`), cap-aligned punctuation (`case`), slashed zero (`zero`), tabular figures (`tnum`), fractions (`frac`, `sups`, `subs`).
-- **Web and desktop:** variable `.woff2`/`.ttf`, `unicode-range` web chunks (`dist/web/modulotile.css`, so browsers only fetch Cyrillic when a page needs it), and static Thin/Regular/Bold/Black files (`dist/static/`, GRUT and DIAG at 0) for apps without variable-font support.
+- **Web and desktop:** variable `.woff2`/`.ttf`, `unicode-range` web chunks (so browsers only fetch Cyrillic when a page needs it) in two sets: `dist/web/modulotile.css` (slim: weight, width and slant, with GRUT and DIAG fixed at 0) and `dist/web/full/modulotile-full.css` (all five axes, about three times the size), and static Thin/Regular/Bold/Black files (`dist/static/`, GRUT and DIAG at 0) for apps without variable-font support.
 
 ## Quick usage (web)
 
@@ -49,6 +49,12 @@ Drop `dist/web/` into your static assets and load `modulotile.css`:
 
 ```html
 <link rel="stylesheet" href="/fonts/modulotile.css" />
+```
+
+That's the slim set: weight, width and slant only, with grout and diagonal fixed at 0. If you want to animate `GRUT` or `DIAG`, load the full 5-axis set instead (Solid's Latin file is about 190 KB instead of about 70 KB). The hover in the example below needs the full set:
+
+```html
+<link rel="stylesheet" href="/fonts/full/modulotile-full.css" />
 ```
 
 ```css
@@ -65,13 +71,16 @@ Drop `dist/web/` into your static assets and load `modulotile.css`:
 
 ## Upgrading from v1
 
-Three styles were renamed in v2.0.0. Update your `font-family` names and file paths:
+Six styles were renamed in v2.0.0. Update your `font-family` names and file paths:
 
 | v1 | v2 |
 | :--- | :--- |
 | `Modulotile Reverse` | `Modulotile Mesh` |
 | `Modulotile Hybrid` | `Modulotile Inlay` |
 | `Modulotile Binary` | `Modulotile Checker` |
+| `Modulotile Stencil` | `Modulotile Mosaic` |
+| `Modulotile Dot` | `Modulotile Bead` |
+| `Modulotile Origami` | `Modulotile Facet` |
 
 Modulotile Color's four built-in palettes changed: they're now Glaze, Kiln, Slate and Ink (`base-palette` 0–3). If you relied on the old colors, set them back with `override-colors`. Everything else is unchanged apart from the two new axes, which default to off.
 

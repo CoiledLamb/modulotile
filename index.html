@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>modulotile — Free Modular Tile Variable Typeface (SIL OFL 1.1)</title>
-<link rel="stylesheet" href="./dist/web/modulotile.css" />
+<link rel="stylesheet" href="./dist/web/full/modulotile-full.css" />
 <style>
   /* Palettes for Modulotile Color, recoloured on the page (the font's own CPAL is unchanged).
      Entry 0 = fill, entry 1 = frame. */
@@ -301,9 +301,9 @@
         <button data-style="Modulotile Solid" class="active">Solid</button>
         <button data-style="Modulotile Mesh">Mesh</button>
         <button data-style="Modulotile Inlay">Inlay</button>
-        <button data-style="Modulotile Stencil">Stencil</button>
-        <button data-style="Modulotile Dot">Dot</button>
-        <button data-style="Modulotile Origami">Origami</button>
+        <button data-style="Modulotile Mosaic">Mosaic</button>
+        <button data-style="Modulotile Bead">Bead</button>
+        <button data-style="Modulotile Facet">Facet</button>
         <button data-style="Modulotile Checker">Checker</button>
         <button data-style="Modulotile Color">Color</button>
       </div>
@@ -427,17 +427,17 @@
         <div class="matrix-head"><span class="matrix-idx">Inlay</span><span class="matrix-sub">solid + outlined arcs</span></div>
         <div class="matrix-sample" style="font-family:'Modulotile Inlay';">Mosaic · Київ</div>
       </div>
-      <div class="matrix-cell" data-load-style="Modulotile Stencil">
-        <div class="matrix-head"><span class="matrix-idx">Stencil</span><span class="matrix-sub">islands → cutout</span></div>
-        <div class="matrix-sample" style="font-family:'Modulotile Stencil';">Été Zürich</div>
+      <div class="matrix-cell" data-load-style="Modulotile Mosaic">
+        <div class="matrix-head"><span class="matrix-idx">Mosaic</span><span class="matrix-sub">islands → cutout</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Mosaic';">Été Zürich</div>
       </div>
-      <div class="matrix-cell" data-load-style="Modulotile Dot">
-        <div class="matrix-head"><span class="matrix-idx">Dot</span><span class="matrix-sub">pinpoint → plump</span></div>
-        <div class="matrix-sample" style="font-family:'Modulotile Dot';">Bead 08:25</div>
+      <div class="matrix-cell" data-load-style="Modulotile Bead">
+        <div class="matrix-head"><span class="matrix-idx">Bead</span><span class="matrix-sub">pinpoint → plump</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Bead';">Bead 08:25</div>
       </div>
-      <div class="matrix-cell" data-load-style="Modulotile Origami">
-        <div class="matrix-head"><span class="matrix-idx">Origami</span><span class="matrix-sub">diamonds → chamfers</span></div>
-        <div class="matrix-sample" style="font-family:'Modulotile Origami';">Fold &lt;-> Crease</div>
+      <div class="matrix-cell" data-load-style="Modulotile Facet">
+        <div class="matrix-head"><span class="matrix-idx">Facet</span><span class="matrix-sub">diamonds → chamfers</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Facet';">Fold &lt;-> Crease</div>
       </div>
       <div class="matrix-cell" data-load-style="Modulotile Checker">
         <div class="matrix-head"><span class="matrix-idx">Checker</span><span class="matrix-sub">sparse → dense checker</span></div>
@@ -521,14 +521,15 @@
         <div class="forge-preview-strip">
           <div class="forge-mini"><canvas id="prev-solid" width="96" height="96"></canvas><span>Solid</span></div>
           <div class="forge-mini"><canvas id="prev-wire" width="96" height="96"></canvas><span>Mesh</span></div>
-          <div class="forge-mini"><canvas id="prev-dot" width="96" height="96"></canvas><span>Dot</span></div>
+          <div class="forge-mini"><canvas id="prev-dot" width="96" height="96"></canvas><span>Bead</span></div>
         </div>
 
         <div class="forge-lbl">Python (paste into glyphs.py)</div>
         <pre class="code-box" id="ed-code"></pre>
 
         <div class="forge-lbl" style="margin-top:4px;">Web CSS</div>
-        <pre class="code-box">&lt;link rel="stylesheet" href="./dist/web/modulotile.css" /&gt;
+        <pre class="code-box">&lt;!-- 5-axis set; use modulotile.css if you don't need GRUT/DIAG (about a third the size) --&gt;
+&lt;link rel="stylesheet" href="./dist/web/full/modulotile-full.css" /&gt;
 
 .hero {
   font-family: 'Modulotile Solid', sans-serif;
@@ -938,7 +939,7 @@
         traceTilePath(prevWire, x, y, sz, sym, 0.5);
         prevWire.stroke();
 
-        // Dot preview
+        // Bead preview
         prevDot.fillStyle = cssVar('--text');
         const rad = Math.max(1.2, sz * 0.16);
         if (sym === '#') {

@@ -10,9 +10,9 @@ Caps, superscripts/subscripts/arbitrary fractions, and full OpenType features:
   1. Modulotile Solid    - Modular mosaic blocks (100) -> fused solid blocks (900)
   2. Modulotile Mesh     - Wireframe sub-grid mesh: hairline (100) -> heavy (900)
   3. Modulotile Inlay    - Solid square tiles + variable wireframe quadrants
-  4. Modulotile Stencil  - Inverse of Mesh: dot-matrix (100) -> bold stencil (900)
-  5. Modulotile Dot      - Circular LED dot-matrix: pinpoint (100) -> plump LEDs (900)
-  6. Modulotile Origami  - Faceted 45° diamond crystals -> chamfered prisms
+  4. Modulotile Mosaic   - Inverse of Mesh: dot-matrix (100) -> bold stencil (900)
+  5. Modulotile Bead     - Circular LED dot-matrix: pinpoint (100) -> plump LEDs (900)
+  6. Modulotile Facet    - Faceted 45° diamond crystals -> chamfered prisms
   7. Modulotile Checker  - Alternating checkerboard tiles: sparse -> dense
   8. Modulotile Color    - Native OpenType COLR/CPAL 2-color variable font (4 palettes)
 
@@ -24,11 +24,12 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import tempfile
 import json
 import math
 import zipfile
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from fontTools import subset, varLib
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
@@ -88,7 +89,7 @@ STATIC_DIR = OUT_DIR / "static"
 WEB_DIR = OUT_DIR / "web"
 LOGO_DIR = OUT_DIR / "logo"
 
-ALL_STYLES = ["Solid", "Mesh", "Inlay", "Stencil", "Dot", "Origami", "Checker", "Color"]
+ALL_STYLES = ["Solid", "Mesh", "Inlay", "Mosaic", "Bead", "Facet", "Checker", "Color"]
 
 # Built-in CPAL palettes for Modulotile Color: [(fill_rgba, frame_rgba), ...]
 COLOR_PALETTES: List[List[Tuple[float, float, float, float]]] = [
@@ -642,13 +643,13 @@ def build_quadrant_tile(
         contours.append(transform_contour(outer, fx, fy, CELL, ox, oy, want_cw=True))
         for sub in diag_warp(canonical_quadrant_subcells(sw, ss, params["wall"]), d, False):
             contours.append(transform_contour(sub, fx, fy, CELL, ox, oy, want_cw=False))
-    elif render_mode in ("Stencil", "ColorFill"):
+    elif render_mode in ("Mosaic", "ColorFill"):
         for sub in diag_warp(canonical_quadrant_subcells(sw, ss, params["wall"]), d, False):
             contours.append(transform_contour(sub, fx, fy, CELL, ox, oy, want_cw=True))
-    elif render_mode == "Dot":
+    elif render_mode == "Bead":
         for dot in diag_warp(canonical_quadrant_dots(params["dot_radius"]), d, True):
             contours.append(transform_contour(dot, fx, fy, CELL, ox, oy, want_cw=True))
-    elif render_mode == "Origami":
+    elif render_mode == "Facet":
         for poly in diag_warp(canonical_quadrant_origami(params["wall"]), d, False):
             contours.append(transform_contour(poly, fx, fy, CELL, ox, oy, want_cw=True))
     elif render_mode == "Checker":
@@ -698,17 +699,17 @@ def weight_to_params(render_mode: str, wght: float) -> Dict[str, float]:
         "diag": 0.0,    # set per master from the DIAG axis
     }
 
-    if render_mode == "Stencil":
+    if render_mode == "Mosaic":
         base["wall"] = t_max - u * (t_max - t_min)
     elif render_mode == "ColorFill":
         base["wall"] = t_min + u * (t_max - t_min)
     elif render_mode == "Solid":
         base["solid_inset"] = (1.0 - u) * 18.0
-    elif render_mode == "Dot":
+    elif render_mode == "Bead":
         r_min = 0.20 * sub
         r_max = 0.45 * sub  # Strictly separated even at Condensed wdth=75
         base["dot_radius"] = r_min + u * (r_max - r_min)
-    elif render_mode == "Origami":
+    elif render_mode == "Facet":
         gap = (1.0 - u) * (0.14 * sub) + 0.04 * sub
         inner_half = 0.5 * sub - gap
         base["origami_gap"] = gap
@@ -757,11 +758,11 @@ def build_glyph_contours(
                 elif render_mode == "Mesh":
                     tile.append(build_square_outer(ox, oy, seams, tile_gap=0.0))
                     tile.extend(build_square_cutouts(ox, oy, seams, params["wall"], want_cw=False))
-                elif render_mode in ("Stencil", "ColorFill"):
+                elif render_mode in ("Mosaic", "ColorFill"):
                     tile.extend(build_square_cutouts(ox, oy, seams, params["wall"], want_cw=True))
-                elif render_mode == "Dot":
+                elif render_mode == "Bead":
                     tile.extend(build_square_dots(ox, oy, params["dot_radius"]))
-                elif render_mode == "Origami":
+                elif render_mode == "Facet":
                     tile.extend(build_square_origami(ox, oy, params["origami_gap"], params["origami_chamfer"]))
                 elif render_mode == "Checker":
                     tile.extend(build_square_checker(ox, oy, c, grid_y, params["bin_pri_gap"], params["bin_sec_gap"]))
@@ -1513,18 +1514,30 @@ def export_static_instances(vf_ttf: Path, style: str) -> List[Path]:
     return outputs
 
 
-def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
-    import shutil
+# Web axes pinned in the default ("slim") web set. GRUT/DIAG at 0 is the font's
+# default look and cuts each web file to roughly a third of its 5-axis size.
+WEB_SLIM_PIN: Dict[str, float] = {"GRUT": 0, "DIAG": 0}
+WEB_FULL_DIR = WEB_DIR / "full"
 
-    WEB_DIR.mkdir(parents=True, exist_ok=True)
+
+def _load_web_source(src_ttf: Path, pin: Optional[Dict[str, float]]) -> "TTFont":
+    font = TTFont(str(src_ttf))
+    if pin:
+        font = instantiateVariableFont(font, pin)
+    return font
+
+
+def _export_web_set(built: Dict[str, Path], out_dir: Path, css_name: str,
+                    pin: Optional[Dict[str, float]], label: str) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
     # Remove any stale Color split files
     for stale in ("Modulotile-Color-latin-VF.woff2", "Modulotile-Color-cyrillic-VF.woff2"):
-        sp = WEB_DIR / stale
+        sp = out_dir / stale
         if sp.exists():
             sp.unlink()
 
     css_blocks: List[str] = [
-        f"/* {FAMILY_NAME} v{RELEASE_VERSION} — Unicode-Range Variable Font Stylesheet (SIL OFL 1.1) */",
+        f"/* {FAMILY_NAME} v{RELEASE_VERSION} — {label} (SIL OFL 1.1) */",
         "/* Browsers only download the Cyrillic chunk if Cyrillic characters appear on the page. */\n",
     ]
     all_layout = [
@@ -1535,9 +1548,10 @@ def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
     for style, src_ttf in built.items():
         if style == "Color":
             # Serve COLR/CPAL as a single face to avoid Chromium's COLR + unicode-range split-face bug
-            src_woff2 = src_ttf.with_suffix(".woff2")
-            out_file = WEB_DIR / src_woff2.name
-            shutil.copy2(src_woff2, out_file)
+            out_file = out_dir / f"{FAMILY_NAME}-Color-VF.woff2"
+            font = _load_web_source(src_ttf, pin)
+            font.flavor = "woff2"
+            font.save(str(out_file))
             css_blocks.append(
                 f"/* Color (full Latin + Cyrillic — single face for cross-browser COLR stability) */\n"
                 f"@font-face {{\n"
@@ -1551,8 +1565,14 @@ def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
             )
             continue
 
+        subset_src = src_ttf
+        tmp_dir = None
+        if pin:
+            tmp_dir = tempfile.TemporaryDirectory()
+            subset_src = Path(tmp_dir.name) / src_ttf.name
+            _load_web_source(src_ttf, pin).save(str(subset_src))
         for slice_name, unicodes_arg, css_range in WEB_SLICES:
-            out_file = WEB_DIR / f"{FAMILY_NAME}-{style}-{slice_name}-VF.woff2"
+            out_file = out_dir / f"{FAMILY_NAME}-{style}-{slice_name}-VF.woff2"
             opts = subset.Options()
             opts.flavor = "woff2"
             opts.layout_features = all_layout
@@ -1560,7 +1580,7 @@ def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
             opts.name_legacy = False
             opts.drop_tables = []
 
-            font = subset.load_font(str(src_ttf), opts)
+            font = subset.load_font(str(subset_src), opts)
             sub = subset.Subsetter(options=opts)
             sub.populate(unicodes=subset.parse_unicodes(unicodes_arg))
             sub.subset(font)
@@ -1578,10 +1598,24 @@ def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
                 f"  unicode-range: {css_range};\n"
                 f"}}\n"
             )
+        if tmp_dir is not None:
+            tmp_dir.cleanup()
 
-    css_path = WEB_DIR / "modulotile.css"
+    css_path = out_dir / css_name
     css_path.write_text("\n".join(css_blocks), encoding="utf-8")
     return css_path
+
+
+def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
+    """Write two web sets.
+
+    dist/web/            slim: wght/wdth/slnt only (GRUT and DIAG fixed at 0). Default for sites.
+    dist/web/full/       full 5-axis fonts, for the playground and anyone who wants grout/diagonal.
+    """
+    _export_web_set(built, WEB_FULL_DIR, "modulotile-full.css", None,
+                    "Full 5-axis web fonts (wght/wdth/slnt/GRUT/DIAG)")
+    return _export_web_set(built, WEB_DIR, "modulotile.css", WEB_SLIM_PIN,
+                           "Slim web fonts (wght/wdth/slnt; GRUT and DIAG fixed at 0)")
 
 
 def build_logo_subset(src_ttf: Path, out_dir: Path, out_name: str, text: str) -> Path:
