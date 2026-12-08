@@ -2,7 +2,7 @@
 Strict Automated QA Validator for Modulotile Variable & Static Font Releases.
 
 Audits every compiled artifact in dist/ for:
-  1. 3-axis fvar/gvar/HVAR/MVAR/STAT integrity (wght 100..900, wdth 75..125, slnt -12..0)
+  1. 5-axis fvar/gvar/HVAR/MVAR/STAT integrity (wght 100..900, wdth 75..125, slnt -12..0, GRUT 0..100, DIAG 0..100)
   2. Non-empty STAT.AxisValueArray & valid fvar postscriptNameID on every named instance
   3. All 8 extreme 3-axis corner instantiations across ALL 8 styles with per-contour
      segment self-intersection checks & valid positive bounding boxes
@@ -36,11 +36,13 @@ STATIC_DIR = DIST / "static"
 WEB_DIR = DIST / "web"
 LOGO_DIR = DIST / "logo"
 
-ALL_STYLES = ["Solid", "Reverse", "Hybrid", "Stencil", "Dot", "Origami", "Binary", "Color"]
+ALL_STYLES = ["Solid", "Mesh", "Inlay", "Stencil", "Dot", "Origami", "Checker", "Color"]
 EXPECTED_AXES = [
     ("wght", 100.0, 400.0, 900.0),
     ("wdth", 75.0, 100.0, 125.0),
     ("slnt", -12.0, 0.0, 0.0),
+    ("GRUT", 0.0, 0.0, 100.0),
+    ("DIAG", 0.0, 0.0, 100.0),
 ]
 EXPECTED_FEATURES = {
     "liga", "zero", "tnum", "smcp", "c2sc",
@@ -115,12 +117,14 @@ def check_common_tables(f: TTFont, label: str, errors: List[str]) -> None:
 
 
 def check_extreme_corners(ttf_path: Path, style: str, errors: List[str]) -> None:
-    """Instantiate all 8 extreme (wght x wdth x slnt) corners and check bboxes + contour self-intersections."""
+    """Instantiate all 32 extreme (wght x wdth x slnt x GRUT x DIAG) corners and check bboxes + contour self-intersections."""
     corners = [
-        {"wght": w, "wdth": d, "slnt": s}
+        {"wght": w, "wdth": d, "slnt": s, "GRUT": g, "DIAG": dg}
         for w in (100, 900)
         for d in (75, 125)
         for s in (0, -12)
+        for g in (0, 100)
+        for dg in (0, 100)
     ]
     sample_glyphs = ["A", "H", "O", "S", "e", "zero", "uni0414"]
     for loc in corners:
@@ -267,7 +271,7 @@ def main() -> int:
 
     # 3. Personal logo subsets (optional in CI)
     if not args.public_only and LOGO_DIR.exists():
-        for logo_style in ("Solid", "Reverse", "Color"):
+        for logo_style in ("Solid", "Mesh", "Color"):
             lp = LOGO_DIR / f"technetile-logo-{logo_style}-VF.woff2"
             if lp.exists():
                 lf = TTFont(str(lp))

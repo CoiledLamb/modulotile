@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>modulotile — Free 3-Axis Modular Variable Typeface (SIL OFL 1.1)</title>
+<title>modulotile — Free Modular Tile Variable Typeface (SIL OFL 1.1)</title>
 <link rel="stylesheet" href="./dist/web/modulotile.css" />
 <style>
   /* Palettes for Modulotile Color, recoloured on the page (the font's own CPAL is unchanged).
@@ -247,7 +247,7 @@
 <nav class="topbar">
   <div class="topbar-left">
     <a class="brand" href="#" title="Hover to morph wght + wdth + slnt">modulotile</a>
-    <span class="badge">v1.2.0 · OFL 1.1</span>
+    <span class="badge">v2.0.0 · OFL 1.1</span>
   </div>
   <div class="nav-links">
     <a href="#tester">Tester</a>
@@ -256,15 +256,15 @@
     <a href="#forge">Glyph editor</a>
     <a href="#charmap-sec">Glyphs</a>
   </div>
-  <a class="cta-dl" href="https://github.com/CoiledLamb/modulotile/releases/latest" target="_blank" rel="noopener">Download v1.2.0</a>
+  <a class="cta-dl" href="https://github.com/CoiledLamb/modulotile/releases/latest" target="_blank" rel="noopener">Download v2.0.0</a>
 </nav>
 
 <div class="shell">
   <!-- HERO -->
   <section class="hero" id="hero">
     <div class="hero-kicker">
-      <span>Modular variable typeface · squares and quarter-circles on a grid</span>
-      <span id="hero-axis-readout">wght 380 · wdth 102 · slnt 0 (move the cursor)</span>
+      <span>Modular tile typeface · squares and quarter-circles, set like floor tile</span>
+      <span id="hero-axis-readout">diag 0 · grout 0 (move the cursor: across for diagonal, down for grout)</span>
     </div>
     <h1 class="hero-word" id="hero-word">modulotile</h1>
     <div class="hero-grid">
@@ -275,7 +275,7 @@
       </p>
       <div class="hero-stats">
         <div class="stat"><div class="stat-val">8</div><div class="stat-lbl">styles</div></div>
-        <div class="stat"><div class="stat-val">3</div><div class="stat-lbl">axes</div></div>
+        <div class="stat"><div class="stat-val">5</div><div class="stat-lbl">axes</div></div>
         <div class="stat"><div class="stat-val" id="stat-glyphs">639</div><div class="stat-lbl">glyphs</div></div>
         <div class="stat"><div class="stat-val">$0</div><div class="stat-lbl">OFL 1.1</div></div>
       </div>
@@ -299,12 +299,12 @@
     <div class="rack">
       <div class="btn-row" id="style-buttons">
         <button data-style="Modulotile Solid" class="active">Solid</button>
-        <button data-style="Modulotile Reverse">Reverse</button>
-        <button data-style="Modulotile Hybrid">Hybrid</button>
+        <button data-style="Modulotile Mesh">Mesh</button>
+        <button data-style="Modulotile Inlay">Inlay</button>
         <button data-style="Modulotile Stencil">Stencil</button>
         <button data-style="Modulotile Dot">Dot</button>
         <button data-style="Modulotile Origami">Origami</button>
-        <button data-style="Modulotile Binary">Binary</button>
+        <button data-style="Modulotile Checker">Checker</button>
         <button data-style="Modulotile Color">Color</button>
       </div>
 
@@ -326,7 +326,7 @@
       </div>
     </div>
 
-    <!-- 3-Axis Hardware Fader Deck -->
+    <!-- Axis sliders -->
     <div class="rack dense" style="gap:8px;">
       <div class="fader">
         <span class="fader-lbl">wght</span>
@@ -342,6 +342,16 @@
         <span class="fader-lbl">slnt</span>
         <input id="sl-slnt" type="range" min="-12" max="0" value="0" step="0.5" />
         <span class="fader-val" id="val-slnt">0°</span>
+      </div>
+      <div class="fader" title="GRUT: gap between tiles">
+        <span class="fader-lbl">grout</span>
+        <input id="sl-grut" type="range" min="0" max="100" value="0" step="1" />
+        <span class="fader-val" id="val-grut">0</span>
+      </div>
+      <div class="fader" title="DIAG: quarter-circles → straight 45° diagonals">
+        <span class="fader-lbl">diag</span>
+        <input id="sl-diag" type="range" min="0" max="100" value="0" step="1" />
+        <span class="fader-val" id="val-diag">0</span>
       </div>
       <div class="fader">
         <span class="fader-lbl">size</span>
@@ -409,13 +419,13 @@
         <div class="matrix-head"><span class="matrix-idx">Solid</span><span class="matrix-sub">tiles → fused</span></div>
         <div class="matrix-sample" style="font-family:'Modulotile Solid';">modulotile</div>
       </div>
-      <div class="matrix-cell" data-load-style="Modulotile Reverse">
-        <div class="matrix-head"><span class="matrix-idx">Reverse</span><span class="matrix-sub">grout lines</span></div>
-        <div class="matrix-sample" style="font-family:'Modulotile Reverse';">Grout -> Tile</div>
+      <div class="matrix-cell" data-load-style="Modulotile Mesh">
+        <div class="matrix-head"><span class="matrix-idx">Mesh</span><span class="matrix-sub">hairline → heavy frame</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Mesh';">Grout -> Tile</div>
       </div>
-      <div class="matrix-cell" data-load-style="Modulotile Hybrid">
-        <div class="matrix-head"><span class="matrix-idx">Hybrid</span><span class="matrix-sub">solid + outlined arcs</span></div>
-        <div class="matrix-sample" style="font-family:'Modulotile Hybrid';">Mosaic · Київ</div>
+      <div class="matrix-cell" data-load-style="Modulotile Inlay">
+        <div class="matrix-head"><span class="matrix-idx">Inlay</span><span class="matrix-sub">solid + outlined arcs</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Inlay';">Mosaic · Київ</div>
       </div>
       <div class="matrix-cell" data-load-style="Modulotile Stencil">
         <div class="matrix-head"><span class="matrix-idx">Stencil</span><span class="matrix-sub">islands → cutout</span></div>
@@ -429,9 +439,9 @@
         <div class="matrix-head"><span class="matrix-idx">Origami</span><span class="matrix-sub">diamonds → chamfers</span></div>
         <div class="matrix-sample" style="font-family:'Modulotile Origami';">Fold &lt;-> Crease</div>
       </div>
-      <div class="matrix-cell" data-load-style="Modulotile Binary">
-        <div class="matrix-head"><span class="matrix-idx">Binary</span><span class="matrix-sub">sparse → dense checker</span></div>
-        <div class="matrix-sample" style="font-family:'Modulotile Binary';">Quilt 0110</div>
+      <div class="matrix-cell" data-load-style="Modulotile Checker">
+        <div class="matrix-head"><span class="matrix-idx">Checker</span><span class="matrix-sub">sparse → dense checker</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Checker';">Quilt 0110</div>
       </div>
       <div class="matrix-cell" data-load-style="Modulotile Color">
         <div class="matrix-head"><span class="matrix-idx">Color</span><span class="matrix-sub">two-tone COLR</span></div>
@@ -457,9 +467,11 @@
       </div>
       <div class="wf-pane">
         <div class="wf-head">Sizes and axes, mixed styles</div>
-        <div class="wf-row"><span class="wf-tag">20px label</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 350,'wdth' 100,'slnt' 0;font-size:20px;">technetile · modulotile · v1.2.0 -> OFL 1.1</div></div>
-        <div class="wf-row"><span class="wf-tag">34px wdth 75</span><div class="wf-text" style="font-family:'Modulotile Reverse';font-variation-settings:'wght' 450,'wdth' 75,'slnt' 0;font-size:34px;">Narrow tiles · Żółć · Київ · Århus</div></div>
-        <div class="wf-row"><span class="wf-tag">42px slnt −12</span><div class="wf-text" style="font-family:'Modulotile Hybrid';font-variation-settings:'wght' 450,'wdth' 100,'slnt' -12;font-size:42px;">Leaning -12° -> 24/7</div></div>
+        <div class="wf-row"><span class="wf-tag">20px label</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 350,'wdth' 100,'slnt' 0;font-size:20px;">technetile · modulotile · v2.0.0 -> OFL 1.1</div></div>
+        <div class="wf-row"><span class="wf-tag">34px wdth 75</span><div class="wf-text" style="font-family:'Modulotile Mesh';font-variation-settings:'wght' 450,'wdth' 75,'slnt' 0;font-size:34px;">Narrow tiles · Żółć · Київ · Århus</div></div>
+        <div class="wf-row"><span class="wf-tag">40px grout 70</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 900,'wdth' 100,'slnt' 0,'GRUT' 70,'DIAG' 0;font-size:40px;">Terrazzo · Mosaic</div></div>
+        <div class="wf-row"><span class="wf-tag">40px diag 100</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 700,'wdth' 100,'slnt' 0,'GRUT' 0,'DIAG' 100;font-size:40px;">Chamfer · Bevel 2026</div></div>
+        <div class="wf-row"><span class="wf-tag">42px slnt −12</span><div class="wf-text" style="font-family:'Modulotile Inlay';font-variation-settings:'wght' 450,'wdth' 100,'slnt' -12;font-size:42px;">Leaning -12° -> 24/7</div></div>
         <div class="wf-row"><span class="wf-tag">76px color</span><div class="wf-text" style="font-family:'Modulotile Color';font-palette:--pal-kiln;font-variation-settings:'wght' 380,'wdth' 100,'slnt' 0;font-size:76px;">Open Source!</div></div>
       </div>
     </div>
@@ -508,7 +520,7 @@
         <!-- Live multi-style preview of the edited grid -->
         <div class="forge-preview-strip">
           <div class="forge-mini"><canvas id="prev-solid" width="96" height="96"></canvas><span>Solid</span></div>
-          <div class="forge-mini"><canvas id="prev-wire" width="96" height="96"></canvas><span>Reverse</span></div>
+          <div class="forge-mini"><canvas id="prev-wire" width="96" height="96"></canvas><span>Mesh</span></div>
           <div class="forge-mini"><canvas id="prev-dot" width="96" height="96"></canvas><span>Dot</span></div>
         </div>
 
@@ -524,7 +536,7 @@
   transition: font-variation-settings 220ms ease;
 }
 .hero:hover {
-  font-variation-settings: 'wght' 900, 'wdth' 105, 'slnt' -6;
+  font-variation-settings: 'wght' 900, 'wdth' 105, 'slnt' -6, 'GRUT' 40, 'DIAG' 100;
 }</pre>
       </div>
     </div>
@@ -549,7 +561,7 @@
   </section>
 
   <footer>
-    <span>modulotile v1.2.0, built in Python with <code>fontTools</code>.</span>
+    <span>modulotile v2.0.0, built in Python with <code>fontTools</code>.</span>
     <span>Licensed under <a href="./OFL.txt">SIL Open Font License 1.1</a> · Free for personal &amp; commercial use.</span>
   </footer>
 </div>
@@ -565,16 +577,14 @@
     const r = hero.getBoundingClientRect();
     const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
     const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-    const wght = Math.round(140 + nx * 640);
-    const wdth = Math.round(85 + ny * 32);
-    const slnt = (-(nx - 0.5) * 12);
-    const clampedSlnt = Math.min(0, Math.max(-12, slnt)).toFixed(1);
-    heroWord.style.fontVariationSettings = `'wght' ${wght}, 'wdth' ${wdth}, 'slnt' ${clampedSlnt}`;
-    heroReadout.textContent = `wght ${wght} · wdth ${wdth} · slnt ${clampedSlnt}`;
+    const diag = Math.round(nx * 100);
+    const grut = Math.round(ny * 100);
+    heroWord.style.fontVariationSettings = `'wght' 380, 'wdth' 102, 'slnt' 0, 'GRUT' ${grut}, 'DIAG' ${diag}`;
+    heroReadout.textContent = `diag ${diag} · grout ${grut}`;
   });
   hero.addEventListener('mouseleave', () => {
-    heroWord.style.fontVariationSettings = `'wght' 380, 'wdth' 102, 'slnt' 0`;
-    heroReadout.textContent = `wght 380 · wdth 102 · slnt 0 (move the cursor)`;
+    heroWord.style.fontVariationSettings = `'wght' 380, 'wdth' 102, 'slnt' 0, 'GRUT' 0, 'DIAG' 0`;
+    heroReadout.textContent = `diag 0 · grout 0 (move the cursor: across for diagonal, down for grout)`;
   });
 
   // =========================================================================
@@ -586,6 +596,8 @@
   const slWght = document.getElementById('sl-wght');
   const slWdth = document.getElementById('sl-wdth');
   const slSlnt = document.getElementById('sl-slnt');
+  const slGrut = document.getElementById('sl-grut');
+  const slDiag = document.getElementById('sl-diag');
   const slSize = document.getElementById('sl-size');
   const slTrack = document.getElementById('sl-track');
   const colFg = document.getElementById('col-fg');
@@ -593,6 +605,8 @@
   const valWght = document.getElementById('val-wght');
   const valWdth = document.getElementById('val-wdth');
   const valSlnt = document.getElementById('val-slnt');
+  const valGrut = document.getElementById('val-grut');
+  const valDiag = document.getElementById('val-diag');
   const valSize = document.getElementById('val-size');
   const valTrack = document.getElementById('val-track');
   const btnLfo = document.getElementById('btn-lfo');
@@ -640,16 +654,20 @@
     const wght = Number(slWght.value);
     const wdth = Number(slWdth.value);
     const slnt = Number(slSlnt.value);
+    const grut = Number(slGrut.value);
+    const diag = Number(slDiag.value);
     const size = Number(slSize.value);
     const track = Number(slTrack.value);
 
     valWght.textContent = wght;
     valWdth.textContent = wdth + '%';
     valSlnt.textContent = slnt + '°';
+    valGrut.textContent = grut;
+    valDiag.textContent = diag;
     valSize.textContent = size + 'px';
     valTrack.textContent = track + 'px';
 
-    const varStr = `'wght' ${wght}, 'wdth' ${wdth}, 'slnt' ${slnt}`;
+    const varStr = `'wght' ${wght}, 'wdth' ${wdth}, 'slnt' ${slnt}, 'GRUT' ${grut}, 'DIAG' ${diag}`;
     const feats = featureString();
 
     stageWrap.style.backgroundColor = colBg.value;
@@ -677,12 +695,12 @@
     if (colCard) colCard.style.fontPalette = currentPalette;
   }
 
-  [slWght, slWdth, slSlnt, slSize, slTrack, colFg, colBg].forEach(el =>
+  [slWght, slWdth, slSlnt, slGrut, slDiag, slSize, slTrack, colFg, colBg].forEach(el =>
     el.addEventListener('input', applyStage)
   );
 
   btnReset.addEventListener('click', () => {
-    slWght.value = 450; slWdth.value = 100; slSlnt.value = 0; slTrack.value = 0;
+    slWght.value = 450; slWdth.value = 100; slSlnt.value = 0; slGrut.value = 0; slDiag.value = 0; slTrack.value = 0;
     applyStage();
   });
 

@@ -2,33 +2,54 @@
 
 ![modulotile specimen banner](./assets/specimen.png)
 
-While trying to make a logo for my other repo, `technetile`, I stumbled on some genuinely inspiring modular display fonts that were about 20–30× my budget for a free indie tool. So I cobbled together **modulotile**, for anyone who's in a similar boat.
+<!-- CLEO: your story, your words. The old version is below so you can keep or rework it.
+     "While trying to make a logo for my other repo, `technetile`, I stumbled on some genuinely
+     inspiring modular display fonts that were about 20–30× my budget for a free indie tool. So I
+     cobbled together modulotile, for anyone who's in a similar boat." -->
 
-Every letter is built out of just two shapes—a square and a quarter-circle—arranged on a coarse grid. The glyphs live as plain-text maps in Python (`glyphs.py`), and a script compiles them into 8 different 3-axis variable styles (`wght`, `wdth`, `slnt`) with Latin, Cyrillic, and OpenType features baked in. Grab the finished fonts from Releases, or tweak a few letters in a text file and rebuild the whole family without touching a paid font editor.
+A free modular typeface that's set like floor tile. Every letter is laid out from two pieces, a square and a quarter-circle, on a coarse grid. Two axes of its own push it further: **grout** opens gaps between the tiles, and **diagonal** cuts the curves down to straight 45° bevels.
 
-> **Interactive playground & glyph editor:** try it live at **[coiledlamb.github.io/modulotile](https://coiledlamb.github.io/modulotile/)** (or open [`index.html`](./index.html) locally) to play with all 3 variable axes, flip OpenType features, and paint custom tiles.
+The glyphs live as plain-text maps in Python (`glyphs.py`), and one script compiles them into 8 variable styles with Latin, Cyrillic and OpenType features baked in. Grab the fonts from Releases, or redraw a few letters in a text file and rebuild the family without a paid font editor.
+
+> **Playground and glyph editor:** [coiledlamb.github.io/modulotile](https://coiledlamb.github.io/modulotile/) (or open [`index.html`](./index.html) locally). Try every axis, toggle features, paint your own tiles.
+
+## Where it comes from
+
+<!-- CLEO: suggested wording, rewrite freely. -->
+modulotile was made for the wordmark of [technetile](https://github.com/CoiledLamb/technetile), and it owes a clear debt to [SYSTM](https://blazetype.eu/typefaces/systm-hybrid-reverse) by Blaze Type, a modular family also built from squares and quadrants on a grid. If you can afford it, look at SYSTM first. modulotile is its own drawing, with a tile-and-grout construction, and it's free for anyone it's out of reach for.
 
 ## The 8 styles
 
-All 8 styles share the exact same grid and advance widths, so you can mix, swap, or stack them cleanly:
+All 8 styles share the same grid and advance widths, so you can mix, swap or stack them cleanly.
 
-| Style | Look | What `wght` (`100` → `900`) does |
+| Style | Look | What `wght` (100 → 900) does |
 | :--- | :--- | :--- |
-| **Solid** | Bold blocky display | Separated mosaic tiles → fused solid blocks |
-| **Reverse** | Wireframe 2×2 mesh | Hairline grid lines → heavy industrial frame |
-| **Hybrid** | Solid + wireframe | Solid square blocks with wireframe curved corners |
-| **Stencil** | Cutout islands | Sparse dot-matrix → tight stencil blocks |
-| **Dot** | Circular LEDs | Pinpoint dots → plump LED matrix |
-| **Origami** | Faceted / angular | 45° diamond crystals → chamfered prisms |
-| **Binary** | Data-bit glitch | Sparse checkerboard bits → dense binary grid |
-| **Color** | Native 2-color (`COLR`) | Live two-tone wireframe + fill (4 built-in palettes) |
+| **Solid** | Blocky tiles | Separated tiles → fused blocks |
+| **Mesh** | Wireframe 2×2 grid | Hairline frame → heavy frame |
+| **Inlay** | Solid + wireframe | Solid squares, outlined curved corners |
+| **Stencil** | Cut-out islands | Sparse islands → tight stencil |
+| **Dot** | Round beads | Pinpoint → plump |
+| **Origami** | Faceted | 45° diamonds → chamfered prisms |
+| **Checker** | Alternating bits | Sparse checkerboard → dense |
+| **Color** | Two-tone (`COLR`) | Wireframe over fill, 4 built-in palettes |
+
+## Axes
+
+| Axis | Range | What it does |
+| :--- | :--- | :--- |
+| `wght` | 100–900 | Weight, per style (table above) |
+| `wdth` | 75–125 | Width |
+| `slnt` | −12–0 | Slant |
+| `GRUT` | 0–100 | **Grout.** Shrinks every tile toward its own centre, opening grout lines between tiles. |
+| `DIAG` | 0–100 | **Diagonal.** Bends every quarter-circle into a straight 45° cut. At 100 the round corners become bevels. |
+
+`GRUT` and `DIAG` are custom axes, so set them with `font-variation-settings` (there's no CSS shorthand for them). Both default to 0, which looks the same as v1.
 
 ## What's inside
 
-- **3 variable axes:** Weight (`wght` 100–900), Width (`wdth` 75–125), and Slant (`slnt` -12°–0°).
-- **639 glyphs per style:** Pan-European Latin (Western, Central, Northern & Eastern Europe), full Cyrillic (Russian, Ukrainian, Belarusian, Balkan), math/currency symbols, and composed accented small caps.
-- **OpenType features:** Variable optical kerning (`kern`), arrow & math ligatures (`->`, `<-`, `<->`, `!=`, `<=`, `>=`, `...`), small caps (`smcp`/`c2sc`), narrow caps (`ss01`), wide lowercase (`ss02`), clean geometric alternates (`ss03`), cap-aligned punctuation (`case`), slashed zero (`zero`), tabular figures (`tnum`), and arbitrary fractions (`frac`, `sups`, `subs`).
-- **Web & desktop ready:** Variable `.woff2`/`.ttf`, `unicode-range` web chunks (`dist/web/modulotile.css`, so browsers only fetch Cyrillic when needed), and static desktop/web weights (`dist/static/`) for apps that don't support variable fonts yet.
+- **639 glyphs per style:** Pan-European Latin, full Cyrillic (Russian, Ukrainian, Belarusian, Balkan), math and currency symbols, composed accented small caps.
+- **OpenType features:** variable kerning (`kern`), arrow and math ligatures (`->`, `<-`, `<->`, `!=`, `<=`, `>=`, `...`), small caps (`smcp`/`c2sc`), narrow caps (`ss01`), wide lowercase (`ss02`), clean alternates (`ss03`), cap-aligned punctuation (`case`), slashed zero (`zero`), tabular figures (`tnum`), fractions (`frac`, `sups`, `subs`).
+- **Web and desktop:** variable `.woff2`/`.ttf`, `unicode-range` web chunks (`dist/web/modulotile.css`, so browsers only fetch Cyrillic when a page needs it), and static Thin/Regular/Bold/Black files (`dist/static/`, GRUT and DIAG at 0) for apps without variable-font support.
 
 ## Quick usage (web)
 
@@ -41,18 +62,30 @@ Drop `dist/web/` into your static assets and load `modulotile.css`:
 ```css
 .title {
   font-family: 'Modulotile Solid', sans-serif;
-  font-variation-settings: 'wght' 450, 'wdth' 100, 'slnt' 0;
+  font-variation-settings: 'wght' 450, 'wdth' 100, 'slnt' 0, 'GRUT' 0, 'DIAG' 0;
   transition: font-variation-settings 220ms ease;
 }
 
 .title:hover {
-  font-variation-settings: 'wght' 900, 'wdth' 105, 'slnt' -6;
+  font-variation-settings: 'wght' 900, 'wdth' 100, 'slnt' 0, 'GRUT' 40, 'DIAG' 100;
 }
 ```
 
+## Upgrading from v1
+
+Three styles were renamed in v2.0.0. Update your `font-family` names and file paths:
+
+| v1 | v2 |
+| :--- | :--- |
+| `Modulotile Reverse` | `Modulotile Mesh` |
+| `Modulotile Hybrid` | `Modulotile Inlay` |
+| `Modulotile Binary` | `Modulotile Checker` |
+
+The color palettes kept their colors. Everything else is unchanged apart from the two new axes, which default to off.
+
 ## Hacking on the glyphs
 
-Letters are just little grid strings in `glyphs.py`. Here's lowercase `e`:
+Letters are little grid strings in `glyphs.py`. Here's lowercase `e`:
 
 ```python
 "e": g([
@@ -64,15 +97,17 @@ Letters are just little grid strings in `glyphs.py`. Here's lowercase `e`:
 ]),
 ```
 
-Edit any glyph (or paint one visually in `index.html` and copy the snippet), then rebuild:
+Edit any glyph (or paint one in the playground and copy the snippet), then rebuild:
 
 ```bash
 pip install -r requirements.txt
-python build_fonts.py --zip                                      # full 8-style release + zip
-python build_fonts.py --sub 3 --styles Solid,Reverse --no-statics  # 3x3 fine-mesh edition
-python qa_check.py                                               # checks all 64 extreme 3-axis corners
+python build_fonts.py --zip                                     # full 8-style release + zip
+python build_fonts.py --sub 3 --styles Solid,Mesh --no-statics  # 3x3 fine-mesh edition
+python qa_check.py                                              # checks all 32 extreme 5-axis corners
 ```
+
+A full build takes around 10–15 minutes: each style compiles 25 masters to keep grout and diagonal exact at the corners.
 
 ## License
 
-[SIL Open Font License 1.1](./OFL.txt) — free to use, modify, embed, and ship in personal or commercial projects.
+[SIL Open Font License 1.1](./OFL.txt). Free to use, modify, embed and ship in personal or commercial projects.
