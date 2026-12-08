@@ -1366,11 +1366,12 @@ def build_variable_style(
     gsub_fea: str,
 ) -> Tuple[Path, Path]:
     """
-    Build a 48-master 5-axis variable font (wght 100..900 x wdth 75..125 x slnt -12..0 x GRUT 0..100 x DIAG 0..100).
-    The 12 wght/wdth/slnt masters keep all 8 cube corners exact; the same 12 at GRUT 100, DIAG 100 and both
-    keep all 32 five-axis corners exact.
+    Build a 64-master 5-axis variable font (wght 100..900 x wdth 75..125 x slnt -12..0 x GRUT 0..100 x DIAG 0..100).
+    The 16 wght/wdth/slnt masters sit on all 8 cube corners (slanted narrow/wide corners included, since
+    width and slant don't interpolate exactly); the same 16 at GRUT 100, DIAG 100 and both make all 32
+    five-axis corners real masters.
     """
-    # (wght, wdth, slnt, GRUT, DIAG, name). The original 12 wght/wdth/slnt masters, repeated at GRUT 100,
+    # (wght, wdth, slnt, GRUT, DIAG, name). The 16 wght/wdth/slnt masters, repeated at GRUT 100,
     # at DIAG 100 and at both. Grout and diagonal multiply with weight, width and slant (a shrunk, bent tile
     # is then widened and slanted), so only a full copy of the base layout keeps every corner exact;
     # with fewer masters the corners interpolate and small arcs twist into bowties.
@@ -1387,6 +1388,10 @@ def build_variable_style(
         (400, 100, -12, "Oblique"),
         (100, 100, -12, "Thin Oblique"),
         (900, 100, -12, "Black Oblique"),
+        (100,  75, -12, "Condensed Thin Oblique"),
+        (900,  75, -12, "Condensed Black Oblique"),
+        (100, 125, -12, "Extended Thin Oblique"),
+        (900, 125, -12, "Extended Black Oblique"),
     ]
     master_coords = [
         (w, d, sl, g, dg, " ".join(x for x in (n, "Grouted" if g else "", "Diagonal" if dg else "") if x))
@@ -1438,7 +1443,9 @@ def build_variable_style(
         inst.location = {"Weight": wght, "Width": wdth, "Slant": slnt, "Grout": 0, "Diagonal": 0}
         ds.addInstance(inst)
 
-    vf, _, _ = varLib.build(ds)
+    # optimize=False keeps every gvar delta explicit. With IUP optimization (0.5-unit tolerance) the
+    # dense straight DIAG edges of tiny grouted tiles pick up sub-unit zigzags that cross over themselves.
+    vf, _, _ = varLib.build(ds, optimize=False)
     # Add GSUB features (preserving the variable GPOS + GDEF built by varLib!)
     addOpenTypeFeaturesFromString(vf, gsub_fea, tables=["GSUB"])
     apply_production_tables(vf, style, all_specs)
@@ -1703,7 +1710,7 @@ def main() -> None:
     total_glyphs = len(all_specs) + 2
 
     print(
-        f"Building {FAMILY_NAME} v{RELEASE_VERSION} (SUB_DIV={SUB_DIV}, 48-master 5-axis wght/wdth/slnt/GRUT/DIAG) | "
+        f"Building {FAMILY_NAME} v{RELEASE_VERSION} (SUB_DIV={SUB_DIV}, 64-master 5-axis wght/wdth/slnt/GRUT/DIAG) | "
         f"{total_glyphs} glyphs ({len(char_map)} Unicode + {len(all_specs) - len(char_map)} OT alternates) | "
         f"{len(styles)} styles..."
     )
