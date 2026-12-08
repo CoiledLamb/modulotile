@@ -2,7 +2,7 @@
 Strict Automated QA Validator for Modulotile Variable & Static Font Releases.
 
 Audits every compiled artifact in dist/ for:
-  1. 3-axis fvar/gvar/HVAR/MVAR/STAT integrity (wght 100..900, wdth 75..125, slnt -12..0)
+  1. 5-axis fvar/gvar/HVAR/MVAR/STAT integrity (wght 100..900, wdth 75..125, slnt -12..0, GRUT 0..100, DIAG 0..100)
   2. Non-empty STAT.AxisValueArray & valid fvar postscriptNameID on every named instance
   3. All 8 extreme 3-axis corner instantiations across ALL 8 styles with per-contour
      segment self-intersection checks & valid positive bounding boxes
@@ -36,11 +36,13 @@ STATIC_DIR = DIST / "static"
 WEB_DIR = DIST / "web"
 LOGO_DIR = DIST / "logo"
 
-ALL_STYLES = ["Solid", "Reverse", "Hybrid", "Stencil", "Dot", "Origami", "Binary", "Color"]
+ALL_STYLES = ["Solid", "Mesh", "Inlay", "Mosaic", "Bead", "Facet", "Checker", "Color"]
 EXPECTED_AXES = [
     ("wght", 100.0, 400.0, 900.0),
     ("wdth", 75.0, 100.0, 125.0),
     ("slnt", -12.0, 0.0, 0.0),
+    ("GRUT", 0.0, 0.0, 100.0),
+    ("DIAG", 0.0, 0.0, 100.0),
 ]
 EXPECTED_FEATURES = {
     "liga", "zero", "tnum", "smcp", "c2sc",
@@ -115,12 +117,14 @@ def check_common_tables(f: TTFont, label: str, errors: List[str]) -> None:
 
 
 def check_extreme_corners(ttf_path: Path, style: str, errors: List[str]) -> None:
-    """Instantiate all 8 extreme (wght x wdth x slnt) corners and check bboxes + contour self-intersections."""
+    """Instantiate all 32 extreme (wght x wdth x slnt x GRUT x DIAG) corners and check bboxes + contour self-intersections."""
     corners = [
-        {"wght": w, "wdth": d, "slnt": s}
+        {"wght": w, "wdth": d, "slnt": s, "GRUT": g, "DIAG": dg}
         for w in (100, 900)
         for d in (75, 125)
         for s in (0, -12)
+        for g in (0, 100)
+        for dg in (0, 100)
     ]
     sample_glyphs = ["A", "H", "O", "S", "e", "zero", "uni0414"]
     for loc in corners:
@@ -147,6 +151,12 @@ def check_extreme_corners(ttf_path: Path, style: str, errors: List[str]) -> None
                         errors.append(f"{style} corner {loc} glyph {gn}: self-intersecting bowtie contour!")
                         break
                     start = end + 1
+
+
+def check_web_axes(font, path, expected_axes, errors):
+    axes = [a.axisTag for a in font["fvar"].axes] if "fvar" in font else []
+    if axes != expected_axes:
+        errors.append(f"{path}: axes {axes}, expected {expected_axes}")
 
 
 def main() -> int:
@@ -225,49 +235,57 @@ def main() -> int:
         # Check all 8 extreme 3-axis corners + per-contour self-intersections!
         check_extreme_corners(ttf_p, style, errors)
 
-        print(f"  [OK] {label:32s} | {len(f.getGlyphOrder()):4d} glyphs | {woff2_p.stat().st_size:7,d} B | STAT={stat.AxisValueCount} | 8 corners clean")
+        print(f"  [OK] {label:32s} | {len(f.getGlyphOrder()):4d} glyphs | {woff2_p.stat().st_size:7,d} B | STAT={stat.AxisValueCount} | 32 corners clean")
         checked += 1
 
-    # 2. Web unicode-range subsets (100% cmap coverage, zero overlap)
-    css_p = WEB_DIR / "modulotile.css"
-    if not css_p.exists():
-        errors.append("Missing dist/web/modulotile.css")
-    else:
-        css_text = css_p.read_text(encoding="utf-8")
-        if "woff2-variations" in css_text:
-            errors.append("modulotile.css uses deprecated format('woff2-variations')")
-        for style in ALL_STYLES:
-            if style == "Color":
-                cp = WEB_DIR / "Modulotile-Color-VF.woff2"
-                if not cp.exists():
-                    errors.append("Missing single-face dist/web/Modulotile-Color-VF.woff2")
-                elif cp.name not in css_text:
-                    errors.append("modulotile.css does not reference Modulotile-Color-VF.woff2")
-                else:
-                    cf = TTFont(str(cp))
-                    if set(cf.getBestCmap().keys()) != full_cmaps["Color"]:
-                        errors.append("dist/web/Modulotile-Color-VF.woff2 cmap mismatch")
-                    checked += 1
-                continue
-            lat_p = WEB_DIR / f"Modulotile-{style}-latin-VF.woff2"
-            cyr_p = WEB_DIR / f"Modulotile-{style}-cyrillic-VF.woff2"
-            if not lat_p.exists() or not cyr_p.exists():
-                errors.append(f"Missing web subsets for {style}")
-                continue
-            lat_c = set(TTFont(str(lat_p)).getBestCmap().keys())
-            cyr_c = set(TTFont(str(cyr_p)).getBestCmap().keys())
-            missing_web = full_cmaps[style] - (lat_c | cyr_c)
-            if missing_web:
-                errors.append(f"{style} web subsets dropped {len(missing_web)} codepoints: {[hex(x) for x in sorted(missing_web)]}")
-            overlap_web = lat_c & cyr_c
-            if overlap_web:
-                errors.append(f"{style} web subsets overlap on {[hex(x) for x in sorted(overlap_web)]}")
-            checked += 2
-        print(f"  [OK] dist/web/modulotile.css      | 14 unicode-range chunks + 1 single-face Color VF | 100% cmap coverage")
+    # 2. Web unicode-range subsets (100% cmap coverage, zero overlap), slim + full sets
+    web_sets = [
+        (WEB_DIR, "modulotile.css", ["wght", "wdth", "slnt"]),
+        (WEB_DIR / "full", "modulotile-full.css", ["wght", "wdth", "slnt", "GRUT", "DIAG"]),
+    ]
+    for web_dir, css_name, expected_axes in web_sets:
+        css_p = web_dir / css_name
+        if not css_p.exists():
+            errors.append(f"Missing {css_p}")
+        else:
+            css_text = css_p.read_text(encoding="utf-8")
+            if "woff2-variations" in css_text:
+                errors.append(f"{css_name} uses deprecated format('woff2-variations')")
+            for style in ALL_STYLES:
+                if style == "Color":
+                    cp = web_dir / "Modulotile-Color-VF.woff2"
+                    if not cp.exists():
+                        errors.append(f"Missing single-face {cp}")
+                    elif cp.name not in css_text:
+                        errors.append(f"{css_name} does not reference Modulotile-Color-VF.woff2")
+                    else:
+                        cf = TTFont(str(cp))
+                        check_web_axes(cf, cp, expected_axes, errors)
+                        if set(cf.getBestCmap().keys()) != full_cmaps["Color"]:
+                            errors.append(f"{cp} cmap mismatch")
+                        checked += 1
+                    continue
+                lat_p = web_dir / f"Modulotile-{style}-latin-VF.woff2"
+                cyr_p = web_dir / f"Modulotile-{style}-cyrillic-VF.woff2"
+                if not lat_p.exists() or not cyr_p.exists():
+                    errors.append(f"Missing web subsets for {style}")
+                    continue
+                lat_f = TTFont(str(lat_p))
+                check_web_axes(lat_f, lat_p, expected_axes, errors)
+                lat_c = set(lat_f.getBestCmap().keys())
+                cyr_c = set(TTFont(str(cyr_p)).getBestCmap().keys())
+                missing_web = full_cmaps[style] - (lat_c | cyr_c)
+                if missing_web:
+                    errors.append(f"{style} web subsets dropped {len(missing_web)} codepoints: {[hex(x) for x in sorted(missing_web)]}")
+                overlap_web = lat_c & cyr_c
+                if overlap_web:
+                    errors.append(f"{style} web subsets overlap on {[hex(x) for x in sorted(overlap_web)]}")
+                checked += 2
+            print(f"  [OK] {css_name:30s} | {'/'.join(expected_axes)} | 14 unicode-range chunks + 1 single-face Color VF | 100% cmap coverage")
 
     # 3. Personal logo subsets (optional in CI)
     if not args.public_only and LOGO_DIR.exists():
-        for logo_style in ("Solid", "Reverse", "Color"):
+        for logo_style in ("Solid", "Mesh", "Color"):
             lp = LOGO_DIR / f"technetile-logo-{logo_style}-VF.woff2"
             if lp.exists():
                 lf = TTFont(str(lp))
@@ -319,7 +337,7 @@ def main() -> int:
                 errors.append(f"{zp.name}: private logo files leaked into public zip: {leaked}")
             print(f"  [OK] {zp.name:32s} | {len(names)} files | {zp.stat().st_size:,d} B (0 private leaks)")
 
-    print(f"\nChecked {checked} font binaries (64 extreme 3-axis corners audited for self-intersections).")
+    print(f"\nChecked {checked} font binaries (32 extreme 5-axis corners per style audited for self-intersections).")
     if errors:
         print(f"FAILED with {len(errors)} error(s):")
         for e in errors:
