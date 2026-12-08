@@ -1365,13 +1365,14 @@ def build_variable_style(
     gsub_fea: str,
 ) -> Tuple[Path, Path]:
     """
-    Build a 25-master 5-axis variable font (wght 100..900 x wdth 75..125 x slnt -12..0 x GRUT 0..100 x DIAG 0..100).
-    The 12 wght/wdth/slnt masters keep all 8 cube corners exact; GRUT and DIAG each get a master at their
-    maximum for every wght/wdth/slnt extreme, plus one where both are at maximum.
+    Build a 48-master 5-axis variable font (wght 100..900 x wdth 75..125 x slnt -12..0 x GRUT 0..100 x DIAG 0..100).
+    The 12 wght/wdth/slnt masters keep all 8 cube corners exact; the same 12 at GRUT 100, DIAG 100 and both
+    keep all 32 five-axis corners exact.
     """
-    # (wght, wdth, slnt, GRUT, DIAG, name). The original 12 wght/wdth/slnt masters, plus each new axis's
-    # maximum crossed with every other axis's extremes, so grout and diagonal combine exactly with
-    # weight, width and slant at the corners instead of only adding deltas.
+    # (wght, wdth, slnt, GRUT, DIAG, name). The original 12 wght/wdth/slnt masters, repeated at GRUT 100,
+    # at DIAG 100 and at both. Grout and diagonal multiply with weight, width and slant (a shrunk, bent tile
+    # is then widened and slanted), so only a full copy of the base layout keeps every corner exact;
+    # with fewer masters the corners interpolate and small arcs twist into bowties.
     base_coords = [
         (400, 100,   0, "Regular"),
         (100, 100,   0, "Thin"),
@@ -1386,11 +1387,11 @@ def build_variable_style(
         (100, 100, -12, "Thin Oblique"),
         (900, 100, -12, "Black Oblique"),
     ]
-    edge_coords = [(400, 100, 0), (100, 100, 0), (900, 100, 0), (400, 75, 0), (400, 125, 0), (400, 100, -12)]
-    master_coords = [(w, d, sl, 0, 0, n) for w, d, sl, n in base_coords]
-    master_coords += [(w, d, sl, 100, 0, f"Grouted {w} {d} {sl}") for w, d, sl in edge_coords]
-    master_coords += [(w, d, sl, 0, 100, f"Diagonal {w} {d} {sl}") for w, d, sl in edge_coords]
-    master_coords += [(400, 100, 0, 100, 100, "Grouted Diagonal")]
+    master_coords = [
+        (w, d, sl, g, dg, " ".join(x for x in (n, "Grouted" if g else "", "Diagonal" if dg else "") if x))
+        for g, dg in ((0, 0), (100, 0), (0, 100), (100, 100))
+        for w, d, sl, n in base_coords
+    ]
 
     ds = DesignSpaceDocument()
     ds.addAxis(AxisDescriptor(tag="wght", name="Weight", minimum=100, default=400, maximum=900))
@@ -1668,7 +1669,7 @@ def main() -> None:
     total_glyphs = len(all_specs) + 2
 
     print(
-        f"Building {FAMILY_NAME} v{RELEASE_VERSION} (SUB_DIV={SUB_DIV}, 25-master 5-axis wght/wdth/slnt/GRUT/DIAG) | "
+        f"Building {FAMILY_NAME} v{RELEASE_VERSION} (SUB_DIV={SUB_DIV}, 48-master 5-axis wght/wdth/slnt/GRUT/DIAG) | "
         f"{total_glyphs} glyphs ({len(char_map)} Unicode + {len(all_specs) - len(char_map)} OT alternates) | "
         f"{len(styles)} styles..."
     )

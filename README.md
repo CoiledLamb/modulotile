@@ -98,7 +98,7 @@ python build_fonts.py --sub 3 --styles Solid,Mesh --no-statics  # 3x3 fine-mesh 
 python qa_check.py                                              # checks all 32 extreme 5-axis corners
 ```
 
-A full build takes around 10–15 minutes: each style compiles 25 masters to keep grout and diagonal exact at the corners.
+A full build takes around 30 minutes: each style compiles 48 masters to keep grout and diagonal exact at the corners.
 
 ## License
 

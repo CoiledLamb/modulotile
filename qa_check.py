@@ -229,7 +229,7 @@ def main() -> int:
         # Check all 8 extreme 3-axis corners + per-contour self-intersections!
         check_extreme_corners(ttf_p, style, errors)
 
-        print(f"  [OK] {label:32s} | {len(f.getGlyphOrder()):4d} glyphs | {woff2_p.stat().st_size:7,d} B | STAT={stat.AxisValueCount} | 8 corners clean")
+        print(f"  [OK] {label:32s} | {len(f.getGlyphOrder()):4d} glyphs | {woff2_p.stat().st_size:7,d} B | STAT={stat.AxisValueCount} | 32 corners clean")
         checked += 1
 
     # 2. Web unicode-range subsets (100% cmap coverage, zero overlap)
@@ -323,7 +323,7 @@ def main() -> int:
                 errors.append(f"{zp.name}: private logo files leaked into public zip: {leaked}")
             print(f"  [OK] {zp.name:32s} | {len(names)} files | {zp.stat().st_size:,d} B (0 private leaks)")
 
-    print(f"\nChecked {checked} font binaries (64 extreme 3-axis corners audited for self-intersections).")
+    print(f"\nChecked {checked} font binaries (32 extreme 5-axis corners per style audited for self-intersections).")
     if errors:
         print(f"FAILED with {len(errors)} error(s):")
         for e in errors:
