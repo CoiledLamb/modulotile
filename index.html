@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>modulotile — Free 3-Axis Modular Variable Typeface (SIL OFL 1.1)</title>
+<link rel="stylesheet" href="./dist/web/modulotile.css" />
+<style>
+  @font-palette-values --pal-synth  { font-family: 'Modulotile Color'; base-palette: 0; }
+  @font-palette-values --pal-rave   { font-family: 'Modulotile Color'; base-palette: 1; }
+  @font-palette-values --pal-matrix { font-family: 'Modulotile Color'; base-palette: 2; }
+  @font-palette-values --pal-hyper  { font-family: 'Modulotile Color'; base-palette: 3; }
+
+  :root {
+    --bg: #080a0f;
+    --surface: #0e1118;
+    --surface-2: #141824;
+    --line: #1e2436;
+    --line-strong: #2d3650;
+    --ink: #eef2f8;
+    --muted: #7d89a8;
+    --dim: #4c5672;
+    --signal: #ff5a1f;
+    --signal-glow: rgba(255, 90, 31, 0.35);
+    --cyan: #7dd3fc;
+    --green: #4ade80;
+    --mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Subtle blueprint grid backdrop */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.022) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.022) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+  }
+
+  /* ========================================================================
+     STICKY TOP NAVIGATION
+     ======================================================================== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 0 24px;
+    height: 58px;
+    background: rgba(8, 10, 15, 0.88);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .brand {
+    font-family: 'Modulotile Solid', monospace;
+    font-variation-settings: 'wght' 450, 'wdth' 100, 'slnt' 0;
+    font-size: 28px;
+    color: var(--ink);
+    text-decoration: none;
+    letter-spacing: 0.01em;
+    transition: font-variation-settings 0.24s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s;
+  }
+  .brand:hover {
+    font-variation-settings: 'wght' 900, 'wdth' 108, 'slnt' -6;
+    color: var(--signal);
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border: 1px solid var(--line-strong);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .badge .led {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    transition: color 0.15s;
+  }
+  .nav-links a:hover { color: var(--ink); }
+  @media (max-width: 820px) { .nav-links { display: none; } }
+
+  .cta-dl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--signal);
+    color: #090a0d;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    transition: transform 0.12s, box-shadow 0.15s, background 0.15s;
+  }
+  .cta-dl:hover {
+    background: #ff703d;
+    box-shadow: 0 0 20px var(--signal-glow);
+  }
+
+  /* ========================================================================
+     LAYOUT SHELL
+     ======================================================================== */
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    background: rgba(14, 17, 24, 0.72);
+  }
+
+  /* ========================================================================
+     HERO SPECIMEN BANNER
+     ======================================================================== */
+  .hero {
+    position: relative;
+    padding: 30px 28px 26px;
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .hero-kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+  }
+  .hero-word {
+    font-family: 'Modulotile Color', monospace;
+    font-palette: --pal-synth;
+    font-variation-settings: 'wght' 380, 'wdth' 102, 'slnt' 0;
+    font-size: clamp(54px, 10.5vw, 152px);
+    line-height: 0.96;
+    letter-spacing: -0.01em;
+    margin: 0 0 20px;
+    user-select: none;
+    transition: font-variation-settings 0.08s linear;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 24px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+    align-items: end;
+  }
+  @media (max-width: 860px) {
+    .hero-grid { grid-template-columns: 1fr; }
+  }
+  .hero-story {
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+    color: #c5cee3;
+    margin: 0;
+    max-width: 60ch;
+  }
+  .hero-story strong { color: var(--ink); font-weight: 600; }
+  .hero-story code {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--cyan);
+    background: var(--surface-2);
+    padding: 1px 6px;
+    border: 1px solid var(--line);
+  }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .stat {
+    padding: 12px 14px;
+    border-right: 1px solid var(--line);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-val {
+    font-family: 'Modulotile Solid', monospace;
+    font-variation-settings: 'wght' 550, 'wdth' 95, 'slnt' 0;
+    font-size: 26px;
+    line-height: 1.1;
+    color: var(--ink);
+  }
+  .stat-lbl {
+    margin-top: 4px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  /* ========================================================================
+     SECTION HEADERS
+     ======================================================================== */
+  .section {
+    border-bottom: 1px solid var(--line);
+  }
+  .sec-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 24px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+  .sec-id {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--ink);
+  }
+  .sec-num {
+    color: var(--signal);
+    font-weight: 700;
+  }
+
+  /* ========================================================================
+     HARDWARE RACK CONTROLS
+     ======================================================================== */
+  .rack {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .rack.dense {
+    background: #0b0e14;
+    padding: 10px 24px;
+  }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  button, .seg-btn {
+    appearance: none;
+    background: var(--surface-2);
+    color: #b7c2dc;
+    border: 1px solid var(--line-strong);
+    padding: 5px 9px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: border-color 0.12s, color 0.12s, background 0.12s;
+  }
+  button:hover { border-color: #5b6991; color: var(--ink); }
+  button.active {
+    background: rgba(255, 90, 31, 0.14);
+    border-color: var(--signal);
+    color: #fff;
+  }
+  button.led-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: none;
+    letter-spacing: 0.02em;
+  }
+  button.led-btn::before {
+    content: "";
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--dim);
+    transition: background 0.12s, box-shadow 0.12s;
+  }
+  button.led-btn.active::before {
+    background: var(--signal);
+    box-shadow: 0 0 8px var(--signal);
+  }
+
+  /* Custom Hardware Faders */
+  .fader {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+  }
+  .fader-lbl {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    min-width: 28px;
+  }
+  .fader-val {
+    font-size: 10.5px;
+    color: var(--ink);
+    min-width: 34px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 80px;
+    height: 4px;
+    background: #232b40;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 16px;
+    background: var(--signal);
+    border: 1px solid #ffd2c2;
+    cursor: ew-resize;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 10px;
+    height: 16px;
+    border-radius: 0;
+    background: var(--signal);
+    border: 1px solid #ffd2c2;
+    cursor: ew-resize;
+  }
+
+  /* Color Swatches for Native COLR Palettes & Themes */
+  .swatch-row { display: flex; align-items: center; gap: 6px; }
+  .swatch {
+    width: 24px; height: 24px; padding: 0;
+    border: 1px solid var(--line-strong);
+    position: relative; overflow: hidden;
+  }
+  .swatch.active { border-color: #fff; box-shadow: 0 0 0 1px var(--signal); }
+  .swatch-split {
+    display: block; width: 100%; height: 100%;
+  }
+  input[type="color"] {
+    width: 24px; height: 24px; padding: 0;
+    border: 1px solid var(--line-strong);
+    background: transparent; cursor: pointer;
+  }
+
+  /* ========================================================================
+     01 // TYPE TESTER STAGE
+     ======================================================================== */
+  .stage-wrap {
+    position: relative;
+    padding: 44px 32px;
+    min-height: 270px;
+    transition: background 0.2s ease;
+    overflow: hidden;
+  }
+  .stage-wrap.show-grid {
+    background-image:
+      linear-gradient(to right, rgba(128,128,128,0.14) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(128,128,128,0.14) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .stage-input {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-kerning: normal;
+  }
+  .stage-wrap.crt-glow .stage-input {
+    text-shadow: 0 0 12px currentColor, 0 0 28px currentColor;
+  }
+  .stage-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 24px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .stage-meta code { color: var(--cyan); }
+
+  /* ========================================================================
+     02 // 8-STYLE SPECIMEN MATRIX
+     ======================================================================== */
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--line);
+    gap: 1px;
+  }
+  @media (max-width: 1120px) { .matrix-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px)  { .matrix-grid { grid-template-columns: 1fr; } }
+
+  .matrix-cell {
+    background: var(--surface);
+    padding: 20px 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .matrix-cell:hover { background: #141926; }
+  .matrix-cell.is-active {
+    background: #141926;
+    box-shadow: inset 0 2px 0 var(--signal);
+  }
+  .matrix-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .matrix-idx { color: var(--signal); font-weight: 700; }
+  .matrix-sub { color: var(--muted); }
+  .matrix-sample {
+    font-size: 46px;
+    line-height: 1.18;
+    font-kerning: normal;
+    outline: none;
+  }
+
+  /* ========================================================================
+     03 // WATERFALL & WEIGHT LADDER
+     ======================================================================== */
+  .waterfall-wrap {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 1px;
+    background: var(--line);
+  }
+  @media (max-width: 960px) { .waterfall-wrap { grid-template-columns: 1fr; } }
+  .wf-pane {
+    background: var(--surface);
+    padding: 24px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .wf-row {
+    display: grid;
+    grid-template-columns: 78px 1fr;
+    align-items: baseline;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wf-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .wf-tag {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .wf-text {
+    font-kerning: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* ========================================================================
+     04 // GLYPH FORGE (VISUAL TILE EDITOR)
+     ======================================================================== */
+  .forge-grid {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    gap: 1px;
+    background: var(--line);
+  }
+  @media (max-width: 980px) { .forge-grid { grid-template-columns: 1fr; } }
+  .forge-left, .forge-right {
+    background: var(--surface);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .forge-left { align-items: center; }
+  #grid-canvas {
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    cursor: crosshair;
+    max-width: 100%;
+  }
+  .forge-preview-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+  }
+  .forge-mini {
+    background: var(--bg);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .forge-mini span {
+    font-size: 9.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .code-box {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 14px;
+    font-size: 11.5px;
+    color: #9dd6ff;
+    white-space: pre;
+    overflow-x: auto;
+    margin: 0;
+  }
+
+  /* ========================================================================
+     05 // CHARACTER MAP
+     ======================================================================== */
+  .cmap-search {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line-strong);
+    padding: 5px 10px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    width: 190px;
+    outline: none;
+  }
+  .cmap-search:focus { border-color: var(--signal); }
+  .charmap {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    gap: 1px;
+    background: var(--line);
+    max-height: 460px;
+    overflow-y: auto;
+  }
+  .char-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 4px 8px;
+    background: var(--surface);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .char-tile:hover { background: #192033; }
+  .char-tile.selected {
+    background: rgba(255, 90, 31, 0.15);
+    box-shadow: inset 0 0 0 1px var(--signal);
+  }
+  .char-glyph {
+    font-size: 32px;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .char-code {
+    font-size: 9.5px;
+    color: var(--dim);
+    margin-top: 2px;
+  }
+
+  /* ========================================================================
+     FOOTER
+     ======================================================================== */
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 24px;
+    background: var(--bg);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- STICKY TOP BAR -->
+<nav class="topbar">
+  <div class="topbar-left">
+    <a class="brand" href="#" title="Hover to morph wght + wdth + slnt">modulotile</a>
+    <span class="badge"><span class="led"></span>v1.2.0 · SIL OFL 1.1</span>
+  </div>
+  <div class="nav-links">
+    <a href="#tester">01 Tester</a>
+    <a href="#styles">02 Styles</a>
+    <a href="#waterfall">03 Waterfall</a>
+    <a href="#forge">04 Glyph Forge</a>
+    <a href="#charmap-sec">05 Glyphs</a>
+  </div>
+  <a class="cta-dl" href="https://github.com/CoiledLamb/modulotile/releases/latest" target="_blank" rel="noopener">↓ Download v1.2.0</a>
+</nav>
+
+<div class="shell">
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-kicker">
+      <span>MODULAR VARIABLE TYPEFACE · SQUARE + QUADRANT GRID ENGINE</span>
+      <span id="hero-axis-readout">WGHT 380 · WDTH 102 · SLNT 0° (MOVE CURSOR)</span>
+    </div>
+    <h1 class="hero-word" id="hero-word">modulotile</h1>
+    <div class="hero-grid">
+      <p class="hero-story">
+        While trying to make a logo for my other repo, <code>technetile</code>, I stumbled on some
+        genuinely inspiring modular fonts that were 20–30× my budget for a free indie tool.
+        So I cobbled together <strong>modulotile</strong>—built from just two shapes in Python—for anyone in a similar boat.
+      </p>
+      <div class="hero-stats">
+        <div class="stat"><div class="stat-val">8</div><div class="stat-lbl">Styles</div></div>
+        <div class="stat"><div class="stat-val">3</div><div class="stat-lbl">Var Axes</div></div>
+        <div class="stat"><div class="stat-val" id="stat-glyphs">639</div><div class="stat-lbl">Glyphs</div></div>
+        <div class="stat"><div class="stat-val">$0</div><div class="stat-lbl">OFL 1.1</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 // INTERACTIVE TYPE TESTER -->
+  <section class="section" id="tester">
+    <div class="sec-bar">
+      <div class="sec-id"><span class="sec-num">01 //</span> Live 3-Axis Type Tester</div>
+      <div class="btn-row" id="preset-buttons">
+        <button data-preset="logo" class="active">Brand</button>
+        <button data-preset="west">FR / DE / ES</button>
+        <button data-preset="east">PL / CZ / DK</button>
+        <button data-preset="cyr">Рус / Укр</button>
+        <button data-preset="ot">Fractions &amp; OT</button>
+      </div>
+    </div>
+
+    <!-- Style & Theme Rack -->
+    <div class="rack">
+      <div class="btn-row" id="style-buttons">
+        <button data-style="Modulotile Solid" class="active">Solid</button>
+        <button data-style="Modulotile Reverse">Reverse</button>
+        <button data-style="Modulotile Hybrid">Hybrid</button>
+        <button data-style="Modulotile Stencil">Stencil</button>
+        <button data-style="Modulotile Dot">Dot LED</button>
+        <button data-style="Modulotile Origami">Origami</button>
+        <button data-style="Modulotile Binary">Binary</button>
+        <button data-style="Modulotile Color">Color (COLR)</button>
+      </div>
+
+      <!-- Native COLR Palette Swatches -->
+      <div class="swatch-row" id="pal-wrap" style="display:none;margin-left:6px;" title="Native CPAL Palettes">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;">Palette:</span>
+        <button class="swatch active" data-pal="--pal-synth" title="Signal Synth"><span class="swatch-split" style="background:linear-gradient(135deg,#ff5a1f 50%,#e6f2ff 50%);"></span></button>
+        <button class="swatch" data-pal="--pal-rave" title="Electric Rave"><span class="swatch-split" style="background:linear-gradient(135deg,#00f0ff 50%,#07120c 50%);"></span></button>
+        <button class="swatch" data-pal="--pal-matrix" title="Acid Matrix"><span class="swatch-split" style="background:linear-gradient(135deg,#39ff14 50%,#0a2912 50%);"></span></button>
+        <button class="swatch" data-pal="--pal-hyper" title="Hyper Synth"><span class="swatch-split" style="background:linear-gradient(135deg,#ff2a85 50%,#fff0f6 50%);"></span></button>
+      </div>
+
+      <!-- Stage Themes -->
+      <div class="btn-row" style="margin-left:auto;" id="theme-buttons">
+        <button data-theme="dark" class="active">Obsidian</button>
+        <button data-theme="paper">Paper</button>
+        <button data-theme="rave">Rave Blue</button>
+        <button data-theme="crt">Acid CRT</button>
+      </div>
+    </div>
+
+    <!-- 3-Axis Hardware Fader Deck -->
+    <div class="rack dense" style="gap:8px;">
+      <div class="fader">
+        <span class="fader-lbl">wght</span>
+        <input id="sl-wght" type="range" min="100" max="900" value="450" step="1" />
+        <span class="fader-val" id="val-wght">450</span>
+      </div>
+      <div class="fader">
+        <span class="fader-lbl">wdth</span>
+        <input id="sl-wdth" type="range" min="75" max="125" value="100" step="1" />
+        <span class="fader-val" id="val-wdth">100%</span>
+      </div>
+      <div class="fader">
+        <span class="fader-lbl">slnt</span>
+        <input id="sl-slnt" type="range" min="-12" max="0" value="0" step="0.5" />
+        <span class="fader-val" id="val-slnt">0°</span>
+      </div>
+      <div class="fader">
+        <span class="fader-lbl">size</span>
+        <input id="sl-size" type="range" min="20" max="160" value="88" />
+        <span class="fader-val" id="val-size">88px</span>
+      </div>
+      <div class="fader">
+        <span class="fader-lbl">trk</span>
+        <input id="sl-track" type="range" min="-4" max="20" value="0" style="width:54px;" />
+        <span class="fader-val" id="val-track">0px</span>
+      </div>
+      <button id="btn-lfo" class="led-btn">LFO</button>
+      <button id="btn-reset">Reset</button>
+      <div class="swatch-row" style="margin-left:auto;">
+        <span style="font-size:10px;color:var(--muted);">FG</span><input id="col-fg" type="color" value="#eef2f8" />
+        <span style="font-size:10px;color:var(--muted);">BG</span><input id="col-bg" type="color" value="#0a0d14" />
+      </div>
+    </div>
+
+    <!-- OpenType LED Toggle Strip -->
+    <div class="rack dense">
+      <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">OpenType:</span>
+      <div class="btn-row" id="ot-buttons">
+        <button data-feat="liga" class="led-btn active" title="Arrows & math ligatures">liga</button>
+        <button data-feat="kern" class="led-btn active" title="Variable optical kerning">kern</button>
+        <button data-feat="smcp" class="led-btn" title="Small Caps (incl. accented Latin)">smcp</button>
+        <button data-feat="c2sc" class="led-btn" title="Caps to Small Caps">c2sc</button>
+        <button data-feat="ss01" class="led-btn" title="Narrow Condensed Caps">ss01 Narrow</button>
+        <button data-feat="ss02" class="led-btn" title="Wide Blocky Lowercase">ss02 Wide</button>
+        <button data-feat="ss03" class="led-btn" title="Clean Geometric Alternates">ss03 Clean</button>
+        <button data-feat="case" class="led-btn" title="Cap-Aligned Punctuation">case</button>
+        <button data-feat="zero" class="led-btn" title="Slashed Zero">zero</button>
+        <button data-feat="tnum" class="led-btn" title="Tabular Figures">tnum</button>
+        <button data-feat="frac" class="led-btn" title="Arbitrary Modular Fractions">frac</button>
+        <button data-feat="sups" class="led-btn" title="Superscripts">sups</button>
+        <button data-feat="subs" class="led-btn" title="Subscripts">subs</button>
+      </div>
+      <div class="btn-row" id="align-buttons" style="margin-left:auto;">
+        <button data-align="left" class="active" title="Align Left">L</button>
+        <button data-align="center" title="Align Center">C</button>
+        <button data-align="right" title="Align Right">R</button>
+        <button id="btn-grid" title="Toggle Blueprint Grid">Grid</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap" id="stage-wrap" style="background:#0a0d14;">
+      <div class="stage-input" id="stage-input" contenteditable="true" spellcheck="false">modulotile -> ⊕
+Été Zürich · Київ · 24/7
+[MODULOTILE] 16/9</div>
+    </div>
+    <div class="stage-meta">
+      <span>Click anywhere above to type live.</span>
+      <code id="css-live-readout">font-variation-settings: 'wght' 450, 'wdth' 100, 'slnt' 0;</code>
+    </div>
+  </section>
+
+  <!-- 02 // ALL 8 STYLES MATRIX -->
+  <section class="section" id="styles">
+    <div class="sec-bar">
+      <div class="sec-id"><span class="sec-num">02 //</span> 8-Style Family Matrix</div>
+      <span style="font-size:11px;color:var(--muted);">Synced to live faders &amp; OpenType toggles · click any card to load in tester</span>
+    </div>
+    <div class="matrix-grid" id="matrix-grid">
+      <div class="matrix-cell is-active" data-load-style="Modulotile Solid">
+        <div class="matrix-head"><span class="matrix-idx">01 SOLID</span><span class="matrix-sub">Mosaic → Fused</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Solid';color:#4ade80;">modulotile</div>
+      </div>
+      <div class="matrix-cell" data-load-style="Modulotile Reverse">
+        <div class="matrix-head"><span class="matrix-idx">02 REVERSE</span><span class="matrix-sub">Wireframe Mesh</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Reverse';color:#7dd3fc;">MODULOTILE -></div>
+      </div>
+      <div class="matrix-cell" data-load-style="Modulotile Hybrid">
+        <div class="matrix-head"><span class="matrix-idx">03 HYBRID</span><span class="matrix-sub">Solid + Wire Arcs</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Hybrid';color:#fb923c;">ACID • Київ</div>
+      </div>
+      <div class="matrix-cell" data-load-style="Modulotile Stencil">
+        <div class="matrix-head"><span class="matrix-idx">04 STENCIL</span><span class="matrix-sub">Dot → Cutout</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Stencil';color:#fde047;">Été Zürich</div>
+      </div>
+      <div class="matrix-cell" data-load-style="Modulotile Dot">
+        <div class="matrix-head"><span class="matrix-idx">05 DOT LED</span><span class="matrix-sub">Circular Matrix</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Dot';color:#f472b6;">LED 08:25 ⊕</div>
+      </div>
+      <div class="matrix-cell" data-load-style="Modulotile Origami">
+        <div class="matrix-head"><span class="matrix-idx">06 ORIGAMI</span><span class="matrix-sub">Faceted Prisms</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Origami';color:#c084fc;">Origami &lt;-></div>
+      </div>
+      <div class="matrix-cell" data-load-style="Modulotile Binary">
+        <div class="matrix-head"><span class="matrix-idx">07 BINARY</span><span class="matrix-sub">Cryptic Bits</span></div>
+        <div class="matrix-sample" style="font-family:'Modulotile Binary';color:#f87171;">system :: 01</div>
+      </div>
+      <div class="matrix-cell" data-load-style="Modulotile Color">
+        <div class="matrix-head"><span class="matrix-idx">08 COLOR</span><span class="matrix-sub">Native COLR/CPAL</span></div>
+        <div class="matrix-sample" id="showcase-color" style="font-family:'Modulotile Color';font-palette:--pal-synth;">Design · Київ</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 // SCALE & WEIGHT WATERFALL -->
+  <section class="section" id="waterfall">
+    <div class="sec-bar">
+      <div class="sec-id"><span class="sec-num">03 //</span> Scale &amp; Weight Proof Waterfall</div>
+      <span style="font-size:11px;color:var(--muted);">Real-world optical check from 20px UI lockups to 84px display headlines</span>
+    </div>
+    <div class="waterfall-wrap">
+      <div class="wf-pane">
+        <div style="font-size:10px;color:var(--signal);text-transform:uppercase;letter-spacing:0.12em;">Weight Ladder · Modulotile Solid (100 → 900)</div>
+        <div class="wf-row"><span class="wf-tag">100 Thin</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 100,'wdth' 100,'slnt' 0;font-size:44px;">modulotile · 0123456789</div></div>
+        <div class="wf-row"><span class="wf-tag">300 Light</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 300,'wdth' 100,'slnt' 0;font-size:44px;">modulotile · 0123456789</div></div>
+        <div class="wf-row"><span class="wf-tag">450 Logo</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 450,'wdth' 100,'slnt' 0;font-size:44px;color:var(--signal);">modulotile · 0123456789</div></div>
+        <div class="wf-row"><span class="wf-tag">700 Bold</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 700,'wdth' 100,'slnt' 0;font-size:44px;">modulotile · 0123456789</div></div>
+        <div class="wf-row"><span class="wf-tag">900 Fused</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 900,'wdth' 100,'slnt' 0;font-size:44px;">modulotile · 0123456789</div></div>
+      </div>
+      <div class="wf-pane">
+        <div style="font-size:10px;color:var(--cyan);text-transform:uppercase;letter-spacing:0.12em;">Size &amp; Axis Proof · Mixed Styles</div>
+        <div class="wf-row"><span class="wf-tag">20px UI</span><div class="wf-text" style="font-family:'Modulotile Solid';font-variation-settings:'wght' 350,'wdth' 100,'slnt' 0;font-size:20px;">technetile · modulotile · v1.2.0 -> OFL 1.1</div></div>
+        <div class="wf-row"><span class="wf-tag">34px Cond</span><div class="wf-text" style="font-family:'Modulotile Reverse';font-variation-settings:'wght' 450,'wdth' 75,'slnt' 0;font-size:34px;color:#7dd3fc;">CONDENSED 75% · Żółć · Київ · Århus</div></div>
+        <div class="wf-row"><span class="wf-tag">42px Oblq</span><div class="wf-text" style="font-family:'Modulotile Hybrid';font-variation-settings:'wght' 450,'wdth' 100,'slnt' -12;font-size:42px;color:#fb923c;">KINETIC -12° -> 24/7</div></div>
+        <div class="wf-row"><span class="wf-tag">76px Color</span><div class="wf-text" style="font-family:'Modulotile Color';font-palette:--pal-synth;font-variation-settings:'wght' 380,'wdth' 100,'slnt' 0;font-size:76px;">Open Source!</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 // GLYPH FORGE -->
+  <section class="section" id="forge">
+    <div class="sec-bar">
+      <div class="sec-id"><span class="sec-num">04 //</span> Visual Glyph Forge</div>
+      <div class="btn-row">
+        <button id="ed-add-col">+ Col</button>
+        <button id="ed-del-col">- Col</button>
+        <button id="ed-add-row">+ Row</button>
+        <button id="ed-del-row">- Row</button>
+        <button id="ed-copy" class="active">Copy Python Snippet</button>
+      </div>
+    </div>
+
+    <div class="forge-grid">
+      <div class="forge-left">
+        <div class="btn-row" id="palette">
+          <button data-sym="#" class="active" title="Key: 1"># Sq</button>
+          <button data-sym="╭" title="Key: 2">╭ TL</button>
+          <button data-sym="╮" title="Key: 3">╮ TR</button>
+          <button data-sym="╰" title="Key: 4">╰ BL</button>
+          <button data-sym="╯" title="Key: 5">╯ BR</button>
+          <button data-sym="." title="Key: 6">. Clr</button>
+        </div>
+        <canvas id="grid-canvas" width="380" height="380"></canvas>
+        <div style="font-size:10.5px;color:var(--muted);text-align:center;">
+          Click to paint · Right-click to erase · Keys 1–6 switch brushes · Red = baseline · Blue = x-height
+        </div>
+      </div>
+
+      <div class="forge-right">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
+          <div>
+            Editing: <strong id="ed-char-label" style="color:var(--signal);font-size:16px;">A</strong>
+            <span id="ed-char-cp" style="color:var(--muted);margin-left:6px;font-size:11px;">U+0041</span>
+          </div>
+          <label style="color:var(--muted);font-size:11px;">y_offset:
+            <input id="ed-yoff" type="number" min="-3" max="7" value="0"
+              style="width:54px;background:var(--bg);color:var(--ink);border:1px solid var(--line-strong);padding:3px 6px;font-family:var(--mono);" />
+          </label>
+        </div>
+
+        <!-- Live multi-style preview of the edited grid -->
+        <div class="forge-preview-strip">
+          <div class="forge-mini"><canvas id="prev-solid" width="96" height="96"></canvas><span>Live Solid</span></div>
+          <div class="forge-mini"><canvas id="prev-wire" width="96" height="96"></canvas><span>Live Mesh</span></div>
+          <div class="forge-mini"><canvas id="prev-dot" width="96" height="96"></canvas><span>Live Dot</span></div>
+        </div>
+
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;">Python Blueprint (paste into glyphs.py)</div>
+        <pre class="code-box" id="ed-code"></pre>
+
+        <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-top:4px;">Web CSS Drop-In (unicode-range)</div>
+        <pre class="code-box">&lt;link rel="stylesheet" href="./dist/web/modulotile.css" /&gt;
+
+.hero {
+  font-family: 'Modulotile Solid', sans-serif;
+  font-variation-settings: 'wght' 450, 'wdth' 100, 'slnt' 0;
+  transition: font-variation-settings 220ms ease;
+}
+.hero:hover {
+  font-variation-settings: 'wght' 900, 'wdth' 105, 'slnt' -6;
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 // CHARACTER MAP -->
+  <section class="section" id="charmap-sec">
+    <div class="sec-bar">
+      <div class="sec-id"><span class="sec-num">05 //</span> Character Map <span id="glyph-count" style="color:var(--muted);font-weight:400;"></span></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+        <input id="cmap-search" class="cmap-search" type="text" placeholder="Filter char or U+0414…" />
+        <div class="btn-row" id="cmap-filters">
+          <button data-filter="all" class="active">All</button>
+          <button data-filter="ascii">ASCII</button>
+          <button data-filter="latin_ext">Latin Ext</button>
+          <button data-filter="cyrillic">Cyrillic</button>
+          <button data-filter="symbols">Symbols</button>
+        </div>
+      </div>
+    </div>
+    <div class="charmap" id="charmap"></div>
+  </section>
+
+  <footer>
+    <span><strong>modulotile</strong> v1.2.0 — built parametrically in Python with <code>fontTools</code>.</span>
+    <span>Licensed under <a href="./OFL.txt">SIL Open Font License 1.1</a> · Free for personal &amp; commercial use.</span>
+  </footer>
+</div>
+
+<script src="./dist/glyphs.js"></script>
+<script>
+(() => {
+  // Interactive Hero Wordmark — responds subtly to cursor position
+  const hero = document.getElementById('hero');
+  const heroWord = document.getElementById('hero-word');
+  const heroReadout = document.getElementById('hero-axis-readout');
+  hero.addEventListener('mousemove', e => {
+    const r = hero.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const ny = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    const wght = Math.round(140 + nx * 640);
+    const wdth = Math.round(85 + ny * 32);
+    const slnt = (-(nx - 0.5) * 12);
+    const clampedSlnt = Math.min(0, Math.max(-12, slnt)).toFixed(1);
+    heroWord.style.fontVariationSettings = `'wght' ${wght}, 'wdth' ${wdth}, 'slnt' ${clampedSlnt}`;
+    heroReadout.textContent = `WGHT ${wght} · WDTH ${wdth}% · SLNT ${clampedSlnt}°`;
+  });
+  hero.addEventListener('mouseleave', () => {
+    heroWord.style.fontVariationSettings = `'wght' 380, 'wdth' 102, 'slnt' 0`;
+    heroReadout.textContent = `WGHT 380 · WDTH 102% · SLNT 0° (MOVE CURSOR)`;
+  });
+
+  // =========================================================================
+  // 01 // TYPE TESTER + 02 // MATRIX SYNC
+  // =========================================================================
+  const stageWrap = document.getElementById('stage-wrap');
+  const stageInput = document.getElementById('stage-input');
+  const cssReadout = document.getElementById('css-live-readout');
+  const slWght = document.getElementById('sl-wght');
+  const slWdth = document.getElementById('sl-wdth');
+  const slSlnt = document.getElementById('sl-slnt');
+  const slSize = document.getElementById('sl-size');
+  const slTrack = document.getElementById('sl-track');
+  const colFg = document.getElementById('col-fg');
+  const colBg = document.getElementById('col-bg');
+  const valWght = document.getElementById('val-wght');
+  const valWdth = document.getElementById('val-wdth');
+  const valSlnt = document.getElementById('val-slnt');
+  const valSize = document.getElementById('val-size');
+  const valTrack = document.getElementById('val-track');
+  const btnLfo = document.getElementById('btn-lfo');
+  const btnReset = document.getElementById('btn-reset');
+  const btnGrid = document.getElementById('btn-grid');
+  const palWrap = document.getElementById('pal-wrap');
+  const matrixCells = document.querySelectorAll('.matrix-cell');
+  const matrixSamples = document.querySelectorAll('.matrix-sample');
+
+  let currentStyle = 'Modulotile Solid';
+  let currentPalette = '--pal-synth';
+  let currentAlign = 'left';
+  let lfoId = null;
+
+  const otState = {
+    liga: true, kern: true, smcp: false, c2sc: false, ss01: false,
+    ss02: false, ss03: false, case: false, zero: false,
+    tnum: false, frac: false, sups: false, subs: false,
+  };
+
+  function featureString() {
+    return Object.entries(otState).map(([k, v]) => `"${k}" ${v ? 1 : 0}`).join(', ');
+  }
+
+  function selectStyle(styleName) {
+    currentStyle = styleName;
+    document.querySelectorAll('#style-buttons button').forEach(b =>
+      b.classList.toggle('active', b.dataset.style === styleName)
+    );
+    matrixCells.forEach(c =>
+      c.classList.toggle('is-active', c.dataset.loadStyle === styleName)
+    );
+    if (styleName === 'Modulotile Color' && colBg.value.toLowerCase() === '#0a12ff') {
+      colBg.value = '#0a0d14';
+    }
+    applyStage();
+    // Update charmap glyph font preview to match selected style!
+    document.querySelectorAll('.char-glyph').forEach(el => {
+      el.style.fontFamily = `'${currentStyle}', monospace`;
+      el.style.fontPalette = currentStyle === 'Modulotile Color' ? currentPalette : 'normal';
+    });
+  }
+
+  function applyStage() {
+    const wght = Number(slWght.value);
+    const wdth = Number(slWdth.value);
+    const slnt = Number(slSlnt.value);
+    const size = Number(slSize.value);
+    const track = Number(slTrack.value);
+
+    valWght.textContent = wght;
+    valWdth.textContent = wdth + '%';
+    valSlnt.textContent = slnt + '°';
+    valSize.textContent = size + 'px';
+    valTrack.textContent = track + 'px';
+
+    const varStr = `'wght' ${wght}, 'wdth' ${wdth}, 'slnt' ${slnt}`;
+    const feats = featureString();
+
+    stageWrap.style.backgroundColor = colBg.value;
+    palWrap.style.display = currentStyle === 'Modulotile Color' ? 'flex' : 'none';
+
+    Object.assign(stageInput.style, {
+      fontFamily: `'${currentStyle}', monospace`,
+      fontVariationSettings: varStr,
+      fontSize: size + 'px',
+      letterSpacing: track + 'px',
+      lineHeight: '1.2',
+      textAlign: currentAlign,
+      color: colFg.value,
+      fontFeatureSettings: feats,
+      fontPalette: currentStyle === 'Modulotile Color' ? currentPalette : 'normal',
+    });
+
+    cssReadout.textContent = `font-family: '${currentStyle}'; font-variation-settings: ${varStr};`;
+
+    matrixSamples.forEach(el => {
+      el.style.fontVariationSettings = varStr;
+      el.style.fontFeatureSettings = feats;
+    });
+    const colCard = document.getElementById('showcase-color');
+    if (colCard) colCard.style.fontPalette = currentPalette;
+  }
+
+  [slWght, slWdth, slSlnt, slSize, slTrack, colFg, colBg].forEach(el =>
+    el.addEventListener('input', applyStage)
+  );
+
+  btnReset.addEventListener('click', () => {
+    slWght.value = 450; slWdth.value = 100; slSlnt.value = 0; slTrack.value = 0;
+    applyStage();
+  });
+
+  btnGrid.addEventListener('click', () => {
+    btnGrid.classList.toggle('active');
+    stageWrap.classList.toggle('show-grid');
+  });
+
+  document.getElementById('style-buttons').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-style]');
+    if (btn) selectStyle(btn.dataset.style);
+  });
+
+  matrixCells.forEach(cell => {
+    cell.addEventListener('click', () => {
+      selectStyle(cell.dataset.loadStyle);
+      document.getElementById('tester').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  palWrap.addEventListener('click', e => {
+    const sw = e.target.closest('button[data-pal]');
+    if (!sw) return;
+    currentPalette = sw.dataset.pal;
+    palWrap.querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b === sw));
+    applyStage();
+  });
+
+  document.getElementById('align-buttons').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-align]');
+    if (!btn) return;
+    currentAlign = btn.dataset.align;
+    document.querySelectorAll('#align-buttons button[data-align]').forEach(b =>
+      b.classList.toggle('active', b === btn)
+    );
+    applyStage();
+  });
+
+  document.getElementById('ot-buttons').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-feat]');
+    if (!btn) return;
+    const f = btn.dataset.feat;
+    otState[f] = !otState[f];
+    btn.classList.toggle('active', otState[f]);
+    applyStage();
+  });
+
+  const PRESETS = {
+    logo: "modulotile -> ⊕\nÉté Zürich · Київ · 24/7\n[MODULOTILE] 16/9",
+    west: "Été à Zürich: «Crème brûlée»\n¡Señor! Straße 24 — 99€ £¥",
+    east: "Żółć & Příliš žluťoučký kůň\nÅrhus · Øresund · București",
+    cyr:  "Привіт, Київ! -> 2026\nСъешь ещё мягких булочек ⊕",
+    ot:   "[MODULOTILE] 01:23 != 45\n1/2 · 3/4 · 24/7 · 2026/12 -> NaZgMt",
+  };
+  document.getElementById('preset-buttons').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-preset]');
+    if (!btn) return;
+    document.querySelectorAll('#preset-buttons button').forEach(b => b.classList.toggle('active', b === btn));
+    stageInput.innerText = PRESETS[btn.dataset.preset];
+  });
+
+  const THEMES = {
+    dark:  { bg: '#0a0d14', fg: '#eef2f8', glow: false },
+    paper: { bg: '#f3efe6', fg: '#101218', glow: false },
+    rave:  { bg: '#0a12ff', fg: '#06120a', glow: false },
+    crt:   { bg: '#090203', fg: '#ff2319', glow: true  },
+  };
+  document.getElementById('theme-buttons').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-theme]');
+    if (!btn) return;
+    document.querySelectorAll('#theme-buttons button').forEach(b => b.classList.toggle('active', b === btn));
+    const t = THEMES[btn.dataset.theme];
+    colBg.value = t.bg;
+    colFg.value = t.fg;
+    stageWrap.classList.toggle('crt-glow', t.glow);
+    applyStage();
+  });
+
+  btnLfo.addEventListener('click', () => {
+    if (lfoId) {
+      cancelAnimationFrame(lfoId);
+      lfoId = null;
+      btnLfo.classList.remove('active');
+      return;
+    }
+    btnLfo.classList.add('active');
+    const t0 = performance.now();
+    const tick = now => {
+      const dt = (now - t0) / 1000;
+      slWght.value = Math.round(100 + (0.5 - 0.5 * Math.cos(dt * 2.1)) * 800);
+      slWdth.value = Math.round(75 + (0.5 - 0.5 * Math.cos(dt * 1.15)) * 50);
+      slSlnt.value = (-(0.5 - 0.5 * Math.cos(dt * 0.8)) * 12).toFixed(1);
+      applyStage();
+      lfoId = requestAnimationFrame(tick);
+    };
+    lfoId = requestAnimationFrame(tick);
+  });
+
+  applyStage();
+
+  // =========================================================================
+  // 04 // GLYPH FORGE + LIVE MULTI-STYLE PREVIEW + 05 // CHARACTER MAP
+  // =========================================================================
+  const data = window.MODULOTILE_DATA || { glyphs: {} };
+  const charmapEl = document.getElementById('charmap');
+  const searchEl = document.getElementById('cmap-search');
+  const canvas = document.getElementById('grid-canvas');
+  const ctx = canvas.getContext('2d');
+  const prevSolid = document.getElementById('prev-solid').getContext('2d');
+  const prevWire = document.getElementById('prev-wire').getContext('2d');
+  const prevDot = document.getElementById('prev-dot').getContext('2d');
+  const edCharLabel = document.getElementById('ed-char-label');
+  const edCharCp = document.getElementById('ed-char-cp');
+  const edYoff = document.getElementById('ed-yoff');
+  const edCode = document.getElementById('ed-code');
+
+  let activeChar = 'e';
+  let activeBrush = '#';
+  let grid = [];
+  let yOffset = 0;
+  let activeFilter = 'all';
+
+  const glyphKeys = Object.keys(data.glyphs);
+  if (data.totalGlyphs) {
+    document.getElementById('stat-glyphs').textContent = data.totalGlyphs;
+  }
+
+  function classifyChar(ch) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0x20 && cp <= 0x7E) return 'ascii';
+    if (cp === 0x00D7 || cp === 0x00F7) return 'symbols';
+    if (cp >= 0x0400 && cp <= 0x04FF) return 'cyrillic';
+    if ((cp >= 0x00C0 && cp <= 0x02FF) || (cp >= 0x1E00 && cp <= 0x1EFF)) return 'latin_ext';
+    return 'symbols';
+  }
+
+  function renderCharmap() {
+    charmapEl.innerHTML = '';
+    const q = (searchEl.value || '').trim().toLowerCase();
+    const filtered = glyphKeys.filter(ch => {
+      if (activeFilter !== 'all' && classifyChar(ch) !== activeFilter) return false;
+      if (!q) return true;
+      const hex = 'u+' + ch.codePointAt(0).toString(16).padStart(4, '0');
+      return ch.toLowerCase().includes(q) || hex.includes(q);
+    });
+    document.getElementById('glyph-count').textContent = `(${filtered.length} / ${glyphKeys.length} encoded)`;
+    const frag = document.createDocumentFragment();
+    filtered.forEach(ch => {
+      const tile = document.createElement('div');
+      tile.className = 'char-tile' + (ch === activeChar ? ' selected' : '');
+      tile.dataset.ch = ch;
+      const hex = 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+      tile.innerHTML = `<div class="char-glyph"></div><div class="char-code">${hex}</div>`;
+      const gEl = tile.querySelector('.char-glyph');
+      gEl.textContent = ch;
+      gEl.style.fontFamily = `'${currentStyle}', monospace`;
+      gEl.style.fontVariationSettings = `'wght' 450, 'wdth' 100, 'slnt' 0`;
+      if (currentStyle === 'Modulotile Color') gEl.style.fontPalette = currentPalette;
+      tile.addEventListener('click', () => {
+        loadGlyph(ch);
+        document.getElementById('forge').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      frag.appendChild(tile);
+    });
+    charmapEl.appendChild(frag);
+  }
+
+  searchEl.addEventListener('input', renderCharmap);
+  document.getElementById('cmap-filters').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-filter]');
+    if (!btn) return;
+    activeFilter = btn.dataset.filter;
+    document.querySelectorAll('#cmap-filters button').forEach(b => b.classList.toggle('active', b === btn));
+    renderCharmap();
+  });
+
+  function loadGlyph(ch) {
+    activeChar = ch;
+    const spec = data.glyphs[ch] || { rows: ['...'], y_offset: 0 };
+    grid = spec.rows.map(r => [...r]);
+    yOffset = spec.y_offset || 0;
+    edCharLabel.textContent = ch;
+    edCharCp.textContent = 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0');
+    edYoff.value = yOffset;
+    document.querySelectorAll('.char-tile').forEach(el =>
+      el.classList.toggle('selected', el.dataset.ch === ch)
+    );
+    renderEditor();
+  }
+
+  function traceTilePath(c2d, x, y, sz, sym, inset = 0) {
+    const s = sz - inset * 2;
+    const ox = x + inset, oy = y + inset;
+    c2d.beginPath();
+    if (sym === '#') {
+      c2d.rect(ox, oy, s, s);
+    } else if (sym === '╭') {
+      c2d.moveTo(ox + s, oy + s); c2d.lineTo(ox, oy + s);
+      c2d.arc(ox + s, oy + s, s, Math.PI, Math.PI * 1.5, false); c2d.closePath();
+    } else if (sym === '╮') {
+      c2d.moveTo(ox, oy + s); c2d.lineTo(ox, oy);
+      c2d.arc(ox, oy + s, s, Math.PI * 1.5, Math.PI * 2, false); c2d.closePath();
+    } else if (sym === '╰') {
+      c2d.moveTo(ox + s, oy); c2d.lineTo(ox + s, oy + s);
+      c2d.arc(ox + s, oy, s, Math.PI * 0.5, Math.PI, false); c2d.closePath();
+    } else if (sym === '╯') {
+      c2d.moveTo(ox, oy); c2d.lineTo(ox + s, oy);
+      c2d.arc(ox, oy, s, 0, Math.PI * 0.5, false); c2d.closePath();
+    }
+  }
+
+  function renderMiniPreviews() {
+    const rows = grid.length, cols = rows ? grid[0].length : 1;
+    const sz = Math.min(76 / Math.max(cols, 4), 76 / Math.max(rows, 7));
+    const ox = (96 - cols * sz) / 2;
+    const oy = (96 - rows * sz) / 2;
+
+    [prevSolid, prevWire, prevDot].forEach(c => c.clearRect(0, 0, 96, 96));
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const sym = grid[r][c];
+        if (sym === '.') continue;
+        const x = ox + c * sz, y = oy + r * sz;
+
+        // Solid preview
+        prevSolid.fillStyle = '#4ade80';
+        traceTilePath(prevSolid, x, y, sz, sym, sz * 0.08);
+        prevSolid.fill();
+
+        // Mesh preview
+        prevWire.strokeStyle = '#7dd3fc';
+        prevWire.lineWidth = 1.4;
+        traceTilePath(prevWire, x, y, sz, sym, 0.5);
+        prevWire.stroke();
+
+        // Dot preview
+        prevDot.fillStyle = '#f472b6';
+        const rad = Math.max(1.2, sz * 0.16);
+        if (sym === '#') {
+          for (let ix = 0; ix < 2; ix++) for (let iy = 0; iy < 2; iy++) {
+            prevDot.beginPath();
+            prevDot.arc(x + (ix + 0.5) * sz * 0.5, y + (iy + 0.5) * sz * 0.5, rad, 0, Math.PI * 2);
+            prevDot.fill();
+          }
+        } else {
+          prevDot.beginPath();
+          prevDot.arc(x + sz * 0.5, y + sz * 0.5, rad * 1.1, 0, Math.PI * 2);
+          prevDot.fill();
+        }
+      }
+    }
+  }
+
+  function renderEditor() {
+    const rows = grid.length;
+    const cols = rows ? grid[0].length : 1;
+    const pad = 24;
+    const cellPx = Math.floor(Math.min((canvas.width - pad * 2) / Math.max(cols, 5), (canvas.height - pad * 2) / Math.max(rows, 8)));
+    const ox = Math.floor((canvas.width - cols * cellPx) / 2);
+    const oy = Math.floor((canvas.height - rows * cellPx) / 2);
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = ox + c * cellPx;
+        const y = oy + r * cellPx;
+        ctx.fillStyle = '#0e1118';
+        ctx.fillRect(x, y, cellPx, cellPx);
+        if (grid[r][c] !== '.') {
+          ctx.fillStyle = '#ff5a1f';
+          traceTilePath(ctx, x, y, cellPx, grid[r][c], 1.5);
+          ctx.fill();
+        }
+        ctx.strokeStyle = '#1e2436';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, cellPx, cellPx);
+      }
+    }
+
+    const baselineY = oy + (rows + yOffset) * cellPx;
+    ctx.save();
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(8, baselineY); ctx.lineTo(canvas.width - 8, baselineY); ctx.stroke();
+
+    const xhY = baselineY - 5 * cellPx;
+    ctx.strokeStyle = '#38bdf8'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.25;
+    ctx.beginPath(); ctx.moveTo(8, xhY); ctx.lineTo(canvas.width - 8, xhY); ctx.stroke();
+    ctx.restore();
+
+    canvas._layout = { ox, oy, cellPx, rows, cols };
+    renderMiniPreviews();
+
+    const escaped = activeChar === '"' ? '\\"' : activeChar === '\\' ? '\\\\' : activeChar;
+    const lines = grid.map(r => `        "${r.join('')}",`).join('\n');
+    const yArg = yOffset !== 0 ? `, y_offset=${yOffset}` : '';
+    edCode.textContent = `    "${escaped}": g([\n${lines}\n    ]${yArg}),`;
+  }
+
+  function paintAt(evt, sym) {
+    const L = canvas._layout;
+    if (!L) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = (evt.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (evt.clientY - rect.top) * (canvas.height / rect.height);
+    const c = Math.floor((mx - L.ox) / L.cellPx);
+    const r = Math.floor((my - L.oy) / L.cellPx);
+    if (r >= 0 && r < L.rows && c >= 0 && c < L.cols) {
+      grid[r][c] = sym;
+      renderEditor();
+    }
+  }
+
+  let painting = false;
+  let paintSym = '#';
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousedown', e => { painting = true; paintSym = e.button === 2 ? '.' : activeBrush; paintAt(e, paintSym); });
+  canvas.addEventListener('mousemove', e => { if (painting) paintAt(e, paintSym); });
+  window.addEventListener('mouseup', () => { painting = false; });
+
+  function setBrush(sym) {
+    activeBrush = sym;
+    document.querySelectorAll('#palette button').forEach(b => b.classList.toggle('active', b.dataset.sym === sym));
+  }
+  document.getElementById('palette').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-sym]');
+    if (btn) setBrush(btn.dataset.sym);
+  });
+  window.addEventListener('keydown', e => {
+    if (document.activeElement.isContentEditable || ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    const map = { '1': '#', '2': '╭', '3': '╮', '4': '╰', '5': '╯', '6': '.' };
+    if (map[e.key]) setBrush(map[e.key]);
+  });
+
+  edYoff.addEventListener('input', () => { yOffset = Number(edYoff.value) || 0; renderEditor(); });
+  document.getElementById('ed-add-col').addEventListener('click', () => { grid.forEach(r => r.push('.')); renderEditor(); });
+  document.getElementById('ed-del-col').addEventListener('click', () => { if (grid[0].length > 1) grid.forEach(r => r.pop()); renderEditor(); });
+  document.getElementById('ed-add-row').addEventListener('click', () => { grid.unshift(Array(grid[0].length).fill('.')); renderEditor(); });
+  document.getElementById('ed-del-row').addEventListener('click', () => { if (grid.length > 1) grid.shift(); renderEditor(); });
+  document.getElementById('ed-copy').addEventListener('click', async () => {
+    const text = edCode.textContent;
+    const b = document.getElementById('ed-copy');
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+    }
+    b.textContent = 'Copied!';
+    setTimeout(() => b.textContent = 'Copy Python Snippet', 1200);
+  });
+
+  renderCharmap();
+  if (glyphKeys.length) loadGlyph('e');
+})();
+</script>
+</body>
+</html>

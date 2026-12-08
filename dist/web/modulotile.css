@@ -1,0 +1,166 @@
+/* Modulotile v1.2.0 — Unicode-Range Variable Font Stylesheet (SIL OFL 1.1) */
+/* Browsers only download the Cyrillic chunk if Cyrillic characters appear on the page. */
+
+/* Solid (latin) */
+@font-face {
+  font-family: 'Modulotile Solid';
+  src: url('./Modulotile-Solid-latin-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
+}
+
+/* Solid (cyrillic) */
+@font-face {
+  font-family: 'Modulotile Solid';
+  src: url('./Modulotile-Solid-cyrillic-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+}
+
+/* Reverse (latin) */
+@font-face {
+  font-family: 'Modulotile Reverse';
+  src: url('./Modulotile-Reverse-latin-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
+}
+
+/* Reverse (cyrillic) */
+@font-face {
+  font-family: 'Modulotile Reverse';
+  src: url('./Modulotile-Reverse-cyrillic-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+}
+
+/* Hybrid (latin) */
+@font-face {
+  font-family: 'Modulotile Hybrid';
+  src: url('./Modulotile-Hybrid-latin-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
+}
+
+/* Hybrid (cyrillic) */
+@font-face {
+  font-family: 'Modulotile Hybrid';
+  src: url('./Modulotile-Hybrid-cyrillic-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+}
+
+/* Stencil (latin) */
+@font-face {
+  font-family: 'Modulotile Stencil';
+  src: url('./Modulotile-Stencil-latin-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
+}
+
+/* Stencil (cyrillic) */
+@font-face {
+  font-family: 'Modulotile Stencil';
+  src: url('./Modulotile-Stencil-cyrillic-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+}
+
+/* Dot (latin) */
+@font-face {
+  font-family: 'Modulotile Dot';
+  src: url('./Modulotile-Dot-latin-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
+}
+
+/* Dot (cyrillic) */
+@font-face {
+  font-family: 'Modulotile Dot';
+  src: url('./Modulotile-Dot-cyrillic-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+}
+
+/* Origami (latin) */
+@font-face {
+  font-family: 'Modulotile Origami';
+  src: url('./Modulotile-Origami-latin-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
+}
+
+/* Origami (cyrillic) */
+@font-face {
+  font-family: 'Modulotile Origami';
+  src: url('./Modulotile-Origami-cyrillic-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+}
+
+/* Binary (latin) */
+@font-face {
+  font-family: 'Modulotile Binary';
+  src: url('./Modulotile-Binary-latin-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
+}
+
+/* Binary (cyrillic) */
+@font-face {
+  font-family: 'Modulotile Binary';
+  src: url('./Modulotile-Binary-cyrillic-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+  unicode-range: U+0400-04FF;
+}
+
+/* Color (full Latin + Cyrillic — single face for cross-browser COLR stability) */
+@font-face {
+  font-family: 'Modulotile Color';
+  src: url('./Modulotile-Color-VF.woff2') format('woff2');
+  font-weight: 100 900;
+  font-stretch: 75% 125%;
+  font-style: oblique 0deg 12deg;
+  font-display: swap;
+}

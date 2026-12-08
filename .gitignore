@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+
+# Keep git history lean: track dist/web/ + dist/glyphs.{js,json} for GitHub Pages,
+# while full .ttf/.zip/static builds are published automatically via GitHub Releases.
+dist/*.ttf
+dist/*.woff2
+dist/*.zip
+dist/static/
+dist/logo/
