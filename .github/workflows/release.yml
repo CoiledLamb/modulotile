@@ -5,33 +5,200 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  # Nightly full-glyph corner audit (09:00 UTC = 03:00 US Central).
+  schedule:
+    - cron: "0 9 * * *"
   workflow_dispatch:
+    inputs:
+      all_glyphs:
+        description: "Check every glyph at the extreme corners (slow)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-jobs:
-  build-and-qa:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+# A new push to a PR cancels that PR's older run. main and tags always run to the end.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+env:
+  PYTHON_VERSION: "3.12"
+  # PR and push runs check 7 sample glyphs at each extreme corner (seconds). The nightly run,
+  # release tags and an opted-in manual run check every glyph (minutes per style).
+  ALL_GLYPHS: ${{ github.event_name == 'schedule' || github.ref_type == 'tag' || inputs.all_glyphs == true }}
+
+jobs:
+  # Read the style list from build_fonts.py so the matrix follows renames without edits here.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      styles: ${{ steps.styles.outputs.styles }}
+      run: ${{ steps.fresh.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The nightly run is skipped when main has had no commit in the last 24 hours, to save minutes.
+      - id: fresh
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 86400 ]; then
+            echo "main unchanged for 24h; skipping nightly run"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - id: styles
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import ast, json
+          tree = ast.parse(open("build_fonts.py", encoding="utf-8").read())
+          for node in tree.body:
+              if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "ALL_STYLES" for t in node.targets):
+                  print("styles=" + json.dumps(ast.literal_eval(node.value)))
+                  break
+          else:
+              raise SystemExit("ALL_STYLES not found in build_fonts.py")
+          PY
+
+  # One runner per style: build the variable font, statics and web subsets, then audit its
+  # extreme corners (nearly all of qa_check.py's run time). The rest of the QA runs in build-and-qa.
+  build-style:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        style: ${{ fromJSON(needs.plan.outputs.styles) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          echo "DEPS_HASH=$(pip freeze | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+
+      # A hit means this exact style was already built and passed its corner audit with the same
+      # sources and dependency versions. Tags and full-glyph runs never use the cache: they always
+      # build fresh and audit every glyph.
+      - name: Restore built style
+        id: cache
+        if: env.ALL_GLYPHS != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: style-v2-${{ matrix.style }}-py${{ env.PYTHON_VERSION }}-${{ env.DEPS_HASH }}-${{ hashFiles('*.py', 'requirements.txt') }}
+
+      - name: Build ${{ matrix.style }}
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rm -rf dist
+          python build_fonts.py --styles "${{ matrix.style }}" --no-logo
+
+      - name: Audit ${{ matrix.style }} extreme corners
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          STYLE: ${{ matrix.style }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          import qa_check
+          style = os.environ["STYLE"]
+          errors = []
+          all_glyphs = os.environ["ALL_GLYPHS"] == "true"
+          print(f"{style}: auditing {'every glyph' if all_glyphs else 'sample glyphs'} at 32 extreme corners")
+          qa_check.check_extreme_corners(Path(f"dist/Modulotile-{style}-VF.ttf"), style, errors, all_glyphs=all_glyphs)
+          for e in errors:
+              print("  [FAIL]", e)
+          if errors:
+              sys.exit(f"{style}: {len(errors)} corner error(s)")
+          print(f"{style}: extreme corners clean")
+          PY
+
+      - name: Save built style
+        if: steps.cache.outputs.cache-hit != 'true' && github.ref_type != 'tag'
+        uses: actions/cache/save@v4
+        with:
+          path: dist
+          key: style-v2-${{ matrix.style }}-py${{ env.PYTHON_VERSION }}-${{ env.DEPS_HASH }}-${{ hashFiles('*.py', 'requirements.txt') }}
+
+      # Uploaded even when the corner audit fails, so build-and-qa can still report everything else.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: style-${{ matrix.style }}
+          path: dist
+          retention-days: 3
+
+  # Join the styles, stitch the web CSS and build the release zip, then run the rest of qa_check.py.
+  # Runs even if a corner audit failed, so one run shows every QA error (the run still fails).
+  build-and-qa:
+    needs: [plan, build-style]
+    if: ${{ !cancelled() && needs.plan.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Clean dist and build full 3-axis release bundle
+      - name: Collect built styles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: style-*
+          path: dist-styles
+
+      # Each style job wrote its own web subsets plus a stylesheet holding only that style's
+      # @font-face blocks. Join those blocks in ALL_STYLES order under the shared header, which is
+      # exactly what build_fonts.py writes when it builds every style in one go.
+      - name: Assemble dist, web stylesheets and release zip
         run: |
           rm -rf dist
-          python build_fonts.py --no-logo --zip
+          mkdir dist
+          for d in dist-styles/style-*/; do cp -r "$d"/. dist/; done
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.argv = ["build_fonts.py"]
+          import build_fonts as bf
+          missing = [s for s in bf.ALL_STYLES if not (bf.OUT_DIR / f"{bf.FAMILY_NAME}-{s}-VF.ttf").exists()]
+          if missing:
+              sys.exit(f"missing style builds: {missing}")
+          src = Path("dist-styles")
+          first = src / f"style-{bf.ALL_STYLES[0]}"
+          for rel in sorted(p.relative_to(first) for p in first.rglob("*.css")):
+              header, bodies = None, []
+              for style in bf.ALL_STYLES:
+                  text = (src / f"style-{style}" / rel).read_text(encoding="utf-8")
+                  start = text.index(f"/* {style} (")
+                  header = text[:start] if header is None else header
+                  bodies.append(text[start:])
+              (bf.OUT_DIR / rel).write_text(header + "\n".join(bodies), encoding="utf-8")
+              print("css ->", bf.OUT_DIR / rel)
+          print("zip ->", bf.package_release_zip())
+          PY
 
+      # Same audit as before, minus the corner checks, which every build-style job already ran.
       - name: Run strict automated QA audit
-        run: python qa_check.py --public-only
+        run: |
+          python - --public-only <<'PY'
+          import sys
+          import qa_check
+          qa_check.check_extreme_corners = lambda *args, **kwargs: None
+          sys.exit(qa_check.main())
+          PY
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
