@@ -8,27 +8,28 @@ variable class-based GPOS kerning, populated STAT axis values, MVAR oblique care
 Caps, superscripts/subscripts/arbitrary fractions, and full OpenType features:
 
   1. Modulotile Solid    - Modular mosaic blocks (100) -> fused solid blocks (900)
-  2. Modulotile Reverse  - Wireframe sub-grid mesh: hairline (100) -> heavy (900)
-  3. Modulotile Hybrid   - Solid square tiles + variable wireframe quadrants
-  4. Modulotile Stencil  - Inverse of Reverse: dot-matrix (100) -> bold stencil (900)
-  5. Modulotile Dot      - Circular LED dot-matrix: pinpoint (100) -> plump LEDs (900)
-  6. Modulotile Origami  - Faceted 45° diamond crystals -> chamfered prisms
-  7. Modulotile Binary   - Cryptic checkerboard data-bit dropouts -> dense binary grid
+  2. Modulotile Mesh     - Wireframe sub-grid mesh: hairline (100) -> heavy (900)
+  3. Modulotile Inlay    - Solid square tiles + variable wireframe quadrants
+  4. Modulotile Mosaic   - Inverse of Mesh: dot-matrix (100) -> bold stencil (900)
+  5. Modulotile Bead     - Circular LED dot-matrix: pinpoint (100) -> plump LEDs (900)
+  6. Modulotile Facet    - Faceted 45° diamond crystals -> chamfered prisms
+  7. Modulotile Checker  - Alternating checkerboard tiles: sparse -> dense
   8. Modulotile Color    - Native OpenType COLR/CPAL 2-color variable font (4 palettes)
 
 Usage:
     python build_fonts.py --zip
-    python build_fonts.py --sub 3 --styles Solid,Reverse --no-statics
+    python build_fonts.py --sub 3 --styles Solid,Mesh --no-statics
 """
 
 from __future__ import annotations
 
 import argparse
+import tempfile
 import json
 import math
 import zipfile
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from fontTools import subset, varLib
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
@@ -62,8 +63,8 @@ from glyphs_alternates import (
 # ==============================================================================
 FAMILY_NAME = "Modulotile"
 VENDOR_ID = "MODT"
-RELEASE_VERSION = "1.2.0"
-VERSION_STR = "Version 1.200"
+RELEASE_VERSION = "2.0.0"
+VERSION_STR = "Version 2.000"
 COPYRIGHT_STR = "Copyright 2026 Modulotile Authors"
 LICENSE_STR = "This Font Software is licensed under the SIL Open Font License, Version 1.1."
 LICENSE_URL = "https://openfontlicense.org"
@@ -78,6 +79,7 @@ X_HEIGHT = 5 * CELL          # 600
 SIDEBEARING = 48             # Left & right sidebearing
 SPACE_WIDTH = 3 * CELL       # Space advance width
 SEAM_OVERLAP = 2.0           # Prevents hairline cracks on touching flat seams
+GROUT_MAX = 0.15 * CELL      # GRUT 100: each tile shrinks this far from every cell edge
 
 LOGO_SUBSET_TEXT = "technetile TECHNETILE\u00A0"
 
@@ -87,14 +89,14 @@ STATIC_DIR = OUT_DIR / "static"
 WEB_DIR = OUT_DIR / "web"
 LOGO_DIR = OUT_DIR / "logo"
 
-ALL_STYLES = ["Solid", "Reverse", "Hybrid", "Stencil", "Dot", "Origami", "Binary", "Color"]
+ALL_STYLES = ["Solid", "Mesh", "Inlay", "Mosaic", "Bead", "Facet", "Checker", "Color"]
 
 # Built-in CPAL palettes for Modulotile Color: [(fill_rgba, frame_rgba), ...]
 COLOR_PALETTES: List[List[Tuple[float, float, float, float]]] = [
-    [(1.00, 0.35, 0.12, 1.0), (0.90, 0.95, 1.00, 1.0)],  # 0: Signal Synth
-    [(0.00, 0.94, 1.00, 1.0), (0.03, 0.07, 0.05, 1.0)],  # 1: Electric Rave
-    [(0.22, 1.00, 0.08, 1.0), (0.04, 0.16, 0.07, 1.0)],  # 2: Acid Matrix
-    [(1.00, 0.16, 0.52, 1.0), (1.00, 0.94, 0.96, 1.0)],  # 3: Hyper Synth
+    [(0.165, 0.631, 0.596, 1.0), (0.800, 0.800, 0.800, 1.0)],  # 0: Glaze
+    [(0.769, 0.392, 0.231, 1.0), (0.957, 0.902, 0.831, 1.0)],  # 1: Kiln
+    [(0.800, 0.800, 0.800, 1.0), (0.353, 0.353, 0.353, 1.0)],  # 2: Slate
+    [(0.078, 0.075, 0.067, 1.0), (0.608, 0.580, 0.522, 1.0)],  # 3: Ink
 ]
 
 # Unicode-range web subset slices — covers 100% of encoded cmap with zero overlap!
@@ -377,7 +379,7 @@ def build_square_origami(ox: float, oy: float, gap: float, chamfer: float) -> Li
     return contours
 
 
-def build_square_binary(
+def build_square_checker(
     ox: float, oy: float, grid_x: int, grid_y: int, pri_gap: float, sec_gap: float
 ) -> List[Contour]:
     contours: List[Contour] = []
@@ -536,7 +538,7 @@ def canonical_quadrant_origami(wall: float) -> List[Contour]:
     return contours
 
 
-def canonical_quadrant_binary(grid_x: int, grid_y: int, pri_r: float, sec_r: float) -> List[Contour]:
+def canonical_quadrant_checker(grid_x: int, grid_y: int, pri_r: float, sec_r: float) -> List[Contour]:
     contours: List[Contour] = []
     parity = (grid_x + grid_y) & 1
     ring_w = CELL / SUB_DIV
@@ -557,6 +559,56 @@ def canonical_quadrant_binary(grid_x: int, grid_y: int, pri_r: float, sec_r: flo
             contours.append(rect_contour(cx - hr, cy - hr, cx + hr, cy + hr, want_cw=True))
             idx += 1
     return contours
+
+
+def _diag_point(x: float, y: float, d: float) -> Tuple[float, float]:
+    """Pull a point toward the straight diagonal: the circle |p|2 = r lands on the line |x| + |y| = r at d = 1."""
+    l1 = abs(x) + abs(y)
+    if l1 < 1e-9:
+        return x, y
+    k = 1.0 - d + d * math.hypot(x, y) / l1
+    return x * k, y * k
+
+
+def diag_warp(contours: List[Contour], d: float, per_contour: bool) -> List[Contour]:
+    """
+    DIAG axis: bend a canonical quadrant's arcs into straight 45-degree diagonals, keeping point
+    structure fixed so every master stays interpolation-compatible. Points on the two flat edges
+    (the x and y axes) never move, so seams with neighbouring tiles stay closed.
+    per_contour: move whole contours by their centre (dots and checker bits keep their shape).
+    """
+    if d <= 0.0:
+        return contours
+    out: List[Contour] = []
+    for c in contours:
+        if per_contour:
+            cx = sum(p[0] for p in c) / len(c)
+            cy = sum(p[1] for p in c) / len(c)
+            nx, ny = _diag_point(cx, cy, d)
+            out.append([(x + nx - cx, y + ny - cy, on) for x, y, on in c])
+            continue
+        mapped = [(*_diag_point(x, y, d), on) for x, y, on in c]
+        n = len(mapped)
+        res: Contour = []
+        for i, (x, y, on) in enumerate(mapped):
+            if not on:
+                # Off-curve controls slide onto their chord, so d = 1 is truly straight.
+                px, py, _ = mapped[i - 1]
+                qx, qy, _ = mapped[(i + 1) % n]
+                x += (0.5 * (px + qx) - x) * d
+                y += (0.5 * (py + qy) - y) * d
+            res.append((x, y, on))
+        out.append(res)
+    return out
+
+
+def grout_shrink(contours: List[Contour], ox: float, oy: float, gap: float) -> List[Contour]:
+    """GRUT axis: shrink one tile toward its cell centre, opening grout lines between tiles."""
+    if gap <= 0.0:
+        return contours
+    s = (CELL - 2.0 * gap) / CELL
+    cx, cy = ox + 0.5 * CELL, oy + 0.5 * CELL
+    return [[(cx + (x - cx) * s, cy + (y - cy) * s, on) for x, y, on in c] for c in contours]
 
 
 def build_quadrant_tile(
@@ -581,26 +633,27 @@ def build_quadrant_tile(
         return []
 
     contours: List[Contour] = []
+    d = params.get("diag", 0.0)
 
     if render_mode == "Solid":
-        outer = canonical_quadrant_outer(sw, ss, tile_gap=params["solid_inset"])
+        outer = diag_warp([canonical_quadrant_outer(sw, ss, tile_gap=params["solid_inset"])], d, False)[0]
         contours.append(transform_contour(outer, fx, fy, CELL, ox, oy, want_cw=True))
-    elif render_mode in ("Reverse", "Hybrid"):
-        outer = canonical_quadrant_outer(sw, ss, tile_gap=0.0)
+    elif render_mode in ("Mesh", "Inlay"):
+        outer = diag_warp([canonical_quadrant_outer(sw, ss, tile_gap=0.0)], d, False)[0]
         contours.append(transform_contour(outer, fx, fy, CELL, ox, oy, want_cw=True))
-        for sub in canonical_quadrant_subcells(sw, ss, params["wall"]):
+        for sub in diag_warp(canonical_quadrant_subcells(sw, ss, params["wall"]), d, False):
             contours.append(transform_contour(sub, fx, fy, CELL, ox, oy, want_cw=False))
-    elif render_mode in ("Stencil", "ColorFill"):
-        for sub in canonical_quadrant_subcells(sw, ss, params["wall"]):
+    elif render_mode in ("Mosaic", "ColorFill"):
+        for sub in diag_warp(canonical_quadrant_subcells(sw, ss, params["wall"]), d, False):
             contours.append(transform_contour(sub, fx, fy, CELL, ox, oy, want_cw=True))
-    elif render_mode == "Dot":
-        for dot in canonical_quadrant_dots(params["dot_radius"]):
+    elif render_mode == "Bead":
+        for dot in diag_warp(canonical_quadrant_dots(params["dot_radius"]), d, True):
             contours.append(transform_contour(dot, fx, fy, CELL, ox, oy, want_cw=True))
-    elif render_mode == "Origami":
-        for poly in canonical_quadrant_origami(params["wall"]):
+    elif render_mode == "Facet":
+        for poly in diag_warp(canonical_quadrant_origami(params["wall"]), d, False):
             contours.append(transform_contour(poly, fx, fy, CELL, ox, oy, want_cw=True))
-    elif render_mode == "Binary":
-        for bit in canonical_quadrant_binary(grid_x, grid_y, params["bin_pri_r"], params["bin_sec_r"]):
+    elif render_mode == "Checker":
+        for bit in diag_warp(canonical_quadrant_checker(grid_x, grid_y, params["bin_pri_r"], params["bin_sec_r"]), d, True):
             contours.append(transform_contour(bit, fx, fy, CELL, ox, oy, want_cw=True))
 
     return contours
@@ -642,25 +695,27 @@ def weight_to_params(render_mode: str, wght: float) -> Dict[str, float]:
         "bin_sec_gap": 0.0,
         "bin_pri_r": 0.0,
         "bin_sec_r": 0.0,
+        "grout": 0.0,   # set per master from the GRUT axis
+        "diag": 0.0,    # set per master from the DIAG axis
     }
 
-    if render_mode == "Stencil":
+    if render_mode == "Mosaic":
         base["wall"] = t_max - u * (t_max - t_min)
     elif render_mode == "ColorFill":
         base["wall"] = t_min + u * (t_max - t_min)
     elif render_mode == "Solid":
         base["solid_inset"] = (1.0 - u) * 18.0
-    elif render_mode == "Dot":
+    elif render_mode == "Bead":
         r_min = 0.20 * sub
         r_max = 0.45 * sub  # Strictly separated even at Condensed wdth=75
         base["dot_radius"] = r_min + u * (r_max - r_min)
-    elif render_mode == "Origami":
+    elif render_mode == "Facet":
         gap = (1.0 - u) * (0.14 * sub) + 0.04 * sub
         inner_half = 0.5 * sub - gap
         base["origami_gap"] = gap
         base["origami_chamfer"] = inner_half * (0.88 - u * 0.56)
         base["wall"] = t_max * 0.85 - u * (t_max * 0.85 - t_min * 1.1)
-    elif render_mode == "Binary":
+    elif render_mode == "Checker":
         pri_gap = (0.15 - u * 0.10) * sub
         sec_gap = (0.36 - u * 0.24) * sub  # Crisp readable micro-bits even at Condensed wdth=75
         base["bin_pri_gap"] = pri_gap
@@ -695,23 +750,25 @@ def build_glyph_contours(
             ox = SIDEBEARING + c * CELL
             seams = get_seams(rows, r, c)
 
+            tile: List[Contour] = []
             if sym == "#":
-                if render_mode in ("Solid", "Hybrid"):
+                if render_mode in ("Solid", "Inlay"):
                     gap = params["solid_inset"] if render_mode == "Solid" else 0.0
-                    contours.append(build_square_outer(ox, oy, seams, tile_gap=gap))
-                elif render_mode == "Reverse":
-                    contours.append(build_square_outer(ox, oy, seams, tile_gap=0.0))
-                    contours.extend(build_square_cutouts(ox, oy, seams, params["wall"], want_cw=False))
-                elif render_mode in ("Stencil", "ColorFill"):
-                    contours.extend(build_square_cutouts(ox, oy, seams, params["wall"], want_cw=True))
-                elif render_mode == "Dot":
-                    contours.extend(build_square_dots(ox, oy, params["dot_radius"]))
-                elif render_mode == "Origami":
-                    contours.extend(build_square_origami(ox, oy, params["origami_gap"], params["origami_chamfer"]))
-                elif render_mode == "Binary":
-                    contours.extend(build_square_binary(ox, oy, c, grid_y, params["bin_pri_gap"], params["bin_sec_gap"]))
+                    tile.append(build_square_outer(ox, oy, seams, tile_gap=gap))
+                elif render_mode == "Mesh":
+                    tile.append(build_square_outer(ox, oy, seams, tile_gap=0.0))
+                    tile.extend(build_square_cutouts(ox, oy, seams, params["wall"], want_cw=False))
+                elif render_mode in ("Mosaic", "ColorFill"):
+                    tile.extend(build_square_cutouts(ox, oy, seams, params["wall"], want_cw=True))
+                elif render_mode == "Bead":
+                    tile.extend(build_square_dots(ox, oy, params["dot_radius"]))
+                elif render_mode == "Facet":
+                    tile.extend(build_square_origami(ox, oy, params["origami_gap"], params["origami_chamfer"]))
+                elif render_mode == "Checker":
+                    tile.extend(build_square_checker(ox, oy, c, grid_y, params["bin_pri_gap"], params["bin_sec_gap"]))
             else:
-                contours.extend(build_quadrant_tile(sym, ox, oy, c, grid_y, seams, render_mode, params))
+                tile.extend(build_quadrant_tile(sym, ox, oy, c, grid_y, seams, render_mode, params))
+            contours.extend(grout_shrink(tile, ox, oy, params.get("grout", 0.0)))
 
     advance = w * CELL + 2 * SIDEBEARING
     return apply_width_and_slant(contours, advance, wdth, slnt)
@@ -1094,14 +1151,20 @@ def build_master_ttfont(
     wght: int,
     wdth: int,
     slnt: int,
+    grut: int,
+    diag: int,
     all_specs: Dict[str, GlyphSpec],
     cmap: Dict[int, str],
     char_map: Dict[str, str],
 ) -> TTFont:
     is_color = style == "Color"
-    base_mode = "Reverse" if is_color else style
+    base_mode = "Mesh" if is_color else style
     params_base = weight_to_params(base_mode, float(wght))
     params_fill = weight_to_params("ColorFill", float(wght)) if is_color else {}
+    for prm in (params_base, params_fill):
+        if prm:
+            prm["grout"] = GROUT_MAX * grut / 100.0
+            prm["diag"] = diag / 100.0
 
     full_family = f"{FAMILY_NAME} {style}"
     ps_prefix = f"{FAMILY_NAME}{style}".replace(" ", "")
@@ -1174,7 +1237,7 @@ def build_master_ttfont(
             "psName": f"{ps_prefix}-Regular",
             "manufacturer": FAMILY_NAME,
             "designer": FAMILY_NAME,
-            "description": f"{full_family} - 3-axis modular grid variable typeface (Latin + Cyrillic, SIL OFL 1.1).",
+            "description": f"{full_family} - 5-axis modular tile variable typeface (Latin + Cyrillic, SIL OFL 1.1).",
             "licenseDescription": LICENSE_STR,
             "licenseInfoURL": LICENSE_URL,
         },
@@ -1261,6 +1324,24 @@ def apply_production_tables(vf: TTFont, style: str, all_specs: Dict[str, GlyphSp
                 dict(value=-12, name="Oblique"),
             ],
         ),
+        dict(
+            tag="GRUT",
+            name="Grout",
+            ordering=3,
+            values=[
+                dict(value=0, name="Flush", flags=0x2),
+                dict(value=100, name="Grouted"),
+            ],
+        ),
+        dict(
+            tag="DIAG",
+            name="Diagonal",
+            ordering=4,
+            values=[
+                dict(value=0, name="Round", flags=0x2),
+                dict(value=100, name="Diagonal"),
+            ],
+        ),
     ]
     buildStatTable(vf, stat_axes)
 
@@ -1285,11 +1366,16 @@ def build_variable_style(
     gsub_fea: str,
 ) -> Tuple[Path, Path]:
     """
-    Build an exact 12-master 3-axis variable font (wght 100..900 x wdth 75..125 x slnt -12..0):
-    All 4 (wght x wdth) corners + both (wght x slnt) corners guarantee mathematically exact
-    geometry across all 8 cube corners (zero bowties, zero seam cracks, zero dot overlaps).
+    Build a 64-master 5-axis variable font (wght 100..900 x wdth 75..125 x slnt -12..0 x GRUT 0..100 x DIAG 0..100).
+    The 16 wght/wdth/slnt masters sit on all 8 cube corners (slanted narrow/wide corners included, since
+    width and slant don't interpolate exactly); the same 16 at GRUT 100, DIAG 100 and both make all 32
+    five-axis corners real masters.
     """
-    master_coords = [
+    # (wght, wdth, slnt, GRUT, DIAG, name). The 16 wght/wdth/slnt masters, repeated at GRUT 100,
+    # at DIAG 100 and at both. Grout and diagonal multiply with weight, width and slant (a shrunk, bent tile
+    # is then widened and slanted), so only a full copy of the base layout keeps every corner exact;
+    # with fewer masters the corners interpolate and small arcs twist into bowties.
+    base_coords = [
         (400, 100,   0, "Regular"),
         (100, 100,   0, "Thin"),
         (900, 100,   0, "Black"),
@@ -1302,23 +1388,34 @@ def build_variable_style(
         (400, 100, -12, "Oblique"),
         (100, 100, -12, "Thin Oblique"),
         (900, 100, -12, "Black Oblique"),
+        (100,  75, -12, "Condensed Thin Oblique"),
+        (900,  75, -12, "Condensed Black Oblique"),
+        (100, 125, -12, "Extended Thin Oblique"),
+        (900, 125, -12, "Extended Black Oblique"),
+    ]
+    master_coords = [
+        (w, d, sl, g, dg, " ".join(x for x in (n, "Grouted" if g else "", "Diagonal" if dg else "") if x))
+        for g, dg in ((0, 0), (100, 0), (0, 100), (100, 100))
+        for w, d, sl, n in base_coords
     ]
 
     ds = DesignSpaceDocument()
     ds.addAxis(AxisDescriptor(tag="wght", name="Weight", minimum=100, default=400, maximum=900))
     ds.addAxis(AxisDescriptor(tag="wdth", name="Width", minimum=75, default=100, maximum=125))
     ds.addAxis(AxisDescriptor(tag="slnt", name="Slant", minimum=-12, default=0, maximum=0))
+    ds.addAxis(AxisDescriptor(tag="GRUT", name="Grout", minimum=0, default=0, maximum=100))
+    ds.addAxis(AxisDescriptor(tag="DIAG", name="Diagonal", minimum=0, default=0, maximum=100))
 
     ps_prefix = f"{FAMILY_NAME}{style}".replace(" ", "")
 
-    for wght, wdth, slnt, sname in master_coords:
-        ttfont = build_master_ttfont(style, wght, wdth, slnt, all_specs, cmap, char_map)
+    for wght, wdth, slnt, grut, diag, sname in master_coords:
+        ttfont = build_master_ttfont(style, wght, wdth, slnt, grut, diag, all_specs, cmap, char_map)
         src = SourceDescriptor()
         src.font = ttfont
         src.familyName = f"{FAMILY_NAME} {style}"
         src.styleName = sname
-        src.location = {"Weight": wght, "Width": wdth, "Slant": slnt}
-        if (wght, wdth, slnt) == (400, 100, 0):
+        src.location = {"Weight": wght, "Width": wdth, "Slant": slnt, "Grout": grut, "Diagonal": diag}
+        if (wght, wdth, slnt, grut, diag) == (400, 100, 0, 0, 0):
             src.copyLib = True
             src.copyInfo = True
             src.copyGroups = True
@@ -1343,10 +1440,12 @@ def build_variable_style(
         inst.familyName = f"{FAMILY_NAME} {style}"
         inst.styleName = inst_name
         inst.postScriptFontName = f"{ps_prefix}-{inst_name.replace(' ', '')}"
-        inst.location = {"Weight": wght, "Width": wdth, "Slant": slnt}
+        inst.location = {"Weight": wght, "Width": wdth, "Slant": slnt, "Grout": 0, "Diagonal": 0}
         ds.addInstance(inst)
 
-    vf, _, _ = varLib.build(ds)
+    # optimize=False keeps every gvar delta explicit. With IUP optimization (0.5-unit tolerance) the
+    # dense straight DIAG edges of tiny grouted tiles pick up sub-unit zigzags that cross over themselves.
+    vf, _, _ = varLib.build(ds, optimize=False)
     # Add GSUB features (preserving the variable GPOS + GDEF built by varLib!)
     addOpenTypeFeaturesFromString(vf, gsub_fea, tables=["GSUB"])
     apply_production_tables(vf, style, all_specs)
@@ -1375,7 +1474,7 @@ def export_static_instances(vf_ttf: Path, style: str) -> List[Path]:
 
     for inst_name, wght in [("Thin", 100), ("Regular", 400), ("Bold", 700), ("Black", 900)]:
         vf = TTFont(str(vf_ttf))
-        st = instantiateVariableFont(vf, {"wght": wght, "wdth": 100, "slnt": 0}, inplace=False)
+        st = instantiateVariableFont(vf, {"wght": wght, "wdth": 100, "slnt": 0, "GRUT": 0, "DIAG": 0}, inplace=False)
 
         # Drop variable STAT & nameID 25 from static instances
         if "STAT" in st:
@@ -1422,18 +1521,30 @@ def export_static_instances(vf_ttf: Path, style: str) -> List[Path]:
     return outputs
 
 
-def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
-    import shutil
+# Web axes pinned in the default ("slim") web set. GRUT/DIAG at 0 is the font's
+# default look and cuts each web file to roughly a third of its 5-axis size.
+WEB_SLIM_PIN: Dict[str, float] = {"GRUT": 0, "DIAG": 0}
+WEB_FULL_DIR = WEB_DIR / "full"
 
-    WEB_DIR.mkdir(parents=True, exist_ok=True)
+
+def _load_web_source(src_ttf: Path, pin: Optional[Dict[str, float]]) -> "TTFont":
+    font = TTFont(str(src_ttf))
+    if pin:
+        font = instantiateVariableFont(font, pin)
+    return font
+
+
+def _export_web_set(built: Dict[str, Path], out_dir: Path, css_name: str,
+                    pin: Optional[Dict[str, float]], label: str) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
     # Remove any stale Color split files
     for stale in ("Modulotile-Color-latin-VF.woff2", "Modulotile-Color-cyrillic-VF.woff2"):
-        sp = WEB_DIR / stale
+        sp = out_dir / stale
         if sp.exists():
             sp.unlink()
 
     css_blocks: List[str] = [
-        f"/* {FAMILY_NAME} v{RELEASE_VERSION} — Unicode-Range Variable Font Stylesheet (SIL OFL 1.1) */",
+        f"/* {FAMILY_NAME} v{RELEASE_VERSION} — {label} (SIL OFL 1.1) */",
         "/* Browsers only download the Cyrillic chunk if Cyrillic characters appear on the page. */\n",
     ]
     all_layout = [
@@ -1444,9 +1555,10 @@ def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
     for style, src_ttf in built.items():
         if style == "Color":
             # Serve COLR/CPAL as a single face to avoid Chromium's COLR + unicode-range split-face bug
-            src_woff2 = src_ttf.with_suffix(".woff2")
-            out_file = WEB_DIR / src_woff2.name
-            shutil.copy2(src_woff2, out_file)
+            out_file = out_dir / f"{FAMILY_NAME}-Color-VF.woff2"
+            font = _load_web_source(src_ttf, pin)
+            font.flavor = "woff2"
+            font.save(str(out_file))
             css_blocks.append(
                 f"/* Color (full Latin + Cyrillic — single face for cross-browser COLR stability) */\n"
                 f"@font-face {{\n"
@@ -1460,8 +1572,14 @@ def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
             )
             continue
 
+        subset_src = src_ttf
+        tmp_dir = None
+        if pin:
+            tmp_dir = tempfile.TemporaryDirectory()
+            subset_src = Path(tmp_dir.name) / src_ttf.name
+            _load_web_source(src_ttf, pin).save(str(subset_src))
         for slice_name, unicodes_arg, css_range in WEB_SLICES:
-            out_file = WEB_DIR / f"{FAMILY_NAME}-{style}-{slice_name}-VF.woff2"
+            out_file = out_dir / f"{FAMILY_NAME}-{style}-{slice_name}-VF.woff2"
             opts = subset.Options()
             opts.flavor = "woff2"
             opts.layout_features = all_layout
@@ -1469,7 +1587,7 @@ def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
             opts.name_legacy = False
             opts.drop_tables = []
 
-            font = subset.load_font(str(src_ttf), opts)
+            font = subset.load_font(str(subset_src), opts)
             sub = subset.Subsetter(options=opts)
             sub.populate(unicodes=subset.parse_unicodes(unicodes_arg))
             sub.subset(font)
@@ -1487,10 +1605,24 @@ def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
                 f"  unicode-range: {css_range};\n"
                 f"}}\n"
             )
+        if tmp_dir is not None:
+            tmp_dir.cleanup()
 
-    css_path = WEB_DIR / "modulotile.css"
+    css_path = out_dir / css_name
     css_path.write_text("\n".join(css_blocks), encoding="utf-8")
     return css_path
+
+
+def export_web_unicode_subsets(built: Dict[str, Path]) -> Path:
+    """Write two web sets.
+
+    dist/web/            slim: wght/wdth/slnt only (GRUT and DIAG fixed at 0). Default for sites.
+    dist/web/full/       full 5-axis fonts, for the playground and anyone who wants grout/diagonal.
+    """
+    _export_web_set(built, WEB_FULL_DIR, "modulotile-full.css", None,
+                    "Full 5-axis web fonts (wght/wdth/slnt/GRUT/DIAG)")
+    return _export_web_set(built, WEB_DIR, "modulotile.css", WEB_SLIM_PIN,
+                           "Slim web fonts (wght/wdth/slnt; GRUT and DIAG fixed at 0)")
 
 
 def build_logo_subset(src_ttf: Path, out_dir: Path, out_name: str, text: str) -> Path:
@@ -1554,7 +1686,7 @@ def package_release_zip() -> Path:
 
 
 def parse_args() -> argparse.Namespace:
-    ap = argparse.ArgumentParser(description=f"Build {FAMILY_NAME} 3-axis variable font family.")
+    ap = argparse.ArgumentParser(description=f"Build {FAMILY_NAME} 5-axis variable font family.")
     ap.add_argument("--sub", type=int, default=2, choices=[2, 3], help="Sub-grid density per tile (2 or 3)")
     ap.add_argument("--styles", type=str, default=",".join(ALL_STYLES), help="Comma-separated styles to build")
     ap.add_argument("--no-statics", action="store_true", help="Skip generating static TTF/WOFF2 instances")
@@ -1578,7 +1710,7 @@ def main() -> None:
     total_glyphs = len(all_specs) + 2
 
     print(
-        f"Building {FAMILY_NAME} v{RELEASE_VERSION} (SUB_DIV={SUB_DIV}, 12-master 3-axis wght/wdth/slnt) | "
+        f"Building {FAMILY_NAME} v{RELEASE_VERSION} (SUB_DIV={SUB_DIV}, 64-master 5-axis wght/wdth/slnt/GRUT/DIAG) | "
         f"{total_glyphs} glyphs ({len(char_map)} Unicode + {len(all_specs) - len(char_map)} OT alternates) | "
         f"{len(styles)} styles..."
     )
@@ -1593,7 +1725,7 @@ def main() -> None:
         )
 
     if not args.no_logo:
-        for logo_style in ("Solid", "Reverse", "Color"):
+        for logo_style in ("Solid", "Mesh", "Color"):
             if logo_style in built:
                 sub_path = build_logo_subset(
                     built[logo_style],

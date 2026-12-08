@@ -1,4 +1,4 @@
-/* Modulotile v1.2.0 — Unicode-Range Variable Font Stylesheet (SIL OFL 1.1) */
+/* Modulotile v2.0.0 — Slim web fonts (wght/wdth/slnt; GRUT and DIAG fixed at 0) (SIL OFL 1.1) */
 /* Browsers only download the Cyrillic chunk if Cyrillic characters appear on the page. */
 
 /* Solid (latin) */
@@ -23,10 +23,10 @@
   unicode-range: U+0400-04FF;
 }
 
-/* Reverse (latin) */
+/* Mesh (latin) */
 @font-face {
-  font-family: 'Modulotile Reverse';
-  src: url('./Modulotile-Reverse-latin-VF.woff2') format('woff2');
+  font-family: 'Modulotile Mesh';
+  src: url('./Modulotile-Mesh-latin-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -34,10 +34,10 @@
   unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
 }
 
-/* Reverse (cyrillic) */
+/* Mesh (cyrillic) */
 @font-face {
-  font-family: 'Modulotile Reverse';
-  src: url('./Modulotile-Reverse-cyrillic-VF.woff2') format('woff2');
+  font-family: 'Modulotile Mesh';
+  src: url('./Modulotile-Mesh-cyrillic-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -45,10 +45,10 @@
   unicode-range: U+0400-04FF;
 }
 
-/* Hybrid (latin) */
+/* Inlay (latin) */
 @font-face {
-  font-family: 'Modulotile Hybrid';
-  src: url('./Modulotile-Hybrid-latin-VF.woff2') format('woff2');
+  font-family: 'Modulotile Inlay';
+  src: url('./Modulotile-Inlay-latin-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -56,10 +56,10 @@
   unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
 }
 
-/* Hybrid (cyrillic) */
+/* Inlay (cyrillic) */
 @font-face {
-  font-family: 'Modulotile Hybrid';
-  src: url('./Modulotile-Hybrid-cyrillic-VF.woff2') format('woff2');
+  font-family: 'Modulotile Inlay';
+  src: url('./Modulotile-Inlay-cyrillic-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -67,10 +67,10 @@
   unicode-range: U+0400-04FF;
 }
 
-/* Stencil (latin) */
+/* Mosaic (latin) */
 @font-face {
-  font-family: 'Modulotile Stencil';
-  src: url('./Modulotile-Stencil-latin-VF.woff2') format('woff2');
+  font-family: 'Modulotile Mosaic';
+  src: url('./Modulotile-Mosaic-latin-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -78,10 +78,10 @@
   unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
 }
 
-/* Stencil (cyrillic) */
+/* Mosaic (cyrillic) */
 @font-face {
-  font-family: 'Modulotile Stencil';
-  src: url('./Modulotile-Stencil-cyrillic-VF.woff2') format('woff2');
+  font-family: 'Modulotile Mosaic';
+  src: url('./Modulotile-Mosaic-cyrillic-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -89,10 +89,10 @@
   unicode-range: U+0400-04FF;
 }
 
-/* Dot (latin) */
+/* Bead (latin) */
 @font-face {
-  font-family: 'Modulotile Dot';
-  src: url('./Modulotile-Dot-latin-VF.woff2') format('woff2');
+  font-family: 'Modulotile Bead';
+  src: url('./Modulotile-Bead-latin-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -100,10 +100,10 @@
   unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
 }
 
-/* Dot (cyrillic) */
+/* Bead (cyrillic) */
 @font-face {
-  font-family: 'Modulotile Dot';
-  src: url('./Modulotile-Dot-cyrillic-VF.woff2') format('woff2');
+  font-family: 'Modulotile Bead';
+  src: url('./Modulotile-Bead-cyrillic-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -111,10 +111,10 @@
   unicode-range: U+0400-04FF;
 }
 
-/* Origami (latin) */
+/* Facet (latin) */
 @font-face {
-  font-family: 'Modulotile Origami';
-  src: url('./Modulotile-Origami-latin-VF.woff2') format('woff2');
+  font-family: 'Modulotile Facet';
+  src: url('./Modulotile-Facet-latin-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -122,10 +122,10 @@
   unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
 }
 
-/* Origami (cyrillic) */
+/* Facet (cyrillic) */
 @font-face {
-  font-family: 'Modulotile Origami';
-  src: url('./Modulotile-Origami-cyrillic-VF.woff2') format('woff2');
+  font-family: 'Modulotile Facet';
+  src: url('./Modulotile-Facet-cyrillic-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -133,10 +133,10 @@
   unicode-range: U+0400-04FF;
 }
 
-/* Binary (latin) */
+/* Checker (latin) */
 @font-face {
-  font-family: 'Modulotile Binary';
-  src: url('./Modulotile-Binary-latin-VF.woff2') format('woff2');
+  font-family: 'Modulotile Checker';
+  src: url('./Modulotile-Checker-latin-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;
@@ -144,10 +144,10 @@
   unicode-range: U+0000-00FF, U+0100-02FF, U+1E00-1EFF, U+2000-22FF;
 }
 
-/* Binary (cyrillic) */
+/* Checker (cyrillic) */
 @font-face {
-  font-family: 'Modulotile Binary';
-  src: url('./Modulotile-Binary-cyrillic-VF.woff2') format('woff2');
+  font-family: 'Modulotile Checker';
+  src: url('./Modulotile-Checker-cyrillic-VF.woff2') format('woff2');
   font-weight: 100 900;
   font-stretch: 75% 125%;
   font-style: oblique 0deg 12deg;

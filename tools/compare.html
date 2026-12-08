@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>modulotile — glyph comparison (internal)</title>
+<link rel="stylesheet" href="../dist/web/full/modulotile-full.css" />
+<style>
+  /* Internal check: set modulotile's most telling glyphs next to (or over) a screenshot of another
+     modular face, to spot letters that land too close. Not linked from the public playground. */
+  :root {
+    color-scheme: dark;
+    --ground: #1E1E1E; --panel: #252526; --rule: #3C3C3C; --line: #858585;
+    --text: #CCCCCC; --label: #A6A6A6; --accent: #2AA198; --tint: #213F3D;
+    --font: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  }
+  * { box-sizing: border-box; border-radius: 0; }
+  body { margin: 0; background: var(--ground); color: var(--text); font: 13px/1.45 var(--font); }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 1px solid var(--accent); outline-offset: -1px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--rule); }
+  header h1 { margin: 0 8px 0 0; font-size: 13px; font-weight: 600; }
+  .lbl { color: var(--label); }
+  select, input[type=text], input[type=number] { height: 30px; padding: 0 6px; border: 1px solid var(--rule); background: var(--ground); }
+  input[type=text] { width: 260px; }
+  input[type=number] { width: 70px; }
+  .seg { display: flex; border: 1px solid var(--rule); }
+  .seg button { height: 30px; padding: 0 9px; border: 0; border-left: 1px solid var(--rule); background: var(--ground); cursor: pointer; }
+  .seg button:first-child { border-left: 0; }
+  .seg button:hover { background: var(--rule); }
+  .seg button[aria-pressed="true"] { background: var(--tint); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  input[type=range] { width: 100px; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); min-height: calc(100vh - 51px); }
+  main.overlay { grid-template-columns: 1fr; }
+  .pane { position: relative; background: var(--ground); padding: 16px; overflow: auto; }
+  .pane h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--label); }
+  .glyphs { font-size: 120px; line-height: 1.15; word-break: break-all; }
+  .drop { display: grid; place-items: center; min-height: 300px; border: 1px dashed var(--line); color: var(--label); text-align: center; padding: 16px; }
+  .drop.has { border: 0; display: block; padding: 0; min-height: 0; }
+  .drop img { display: block; max-width: 100%; }
+  main.overlay .theirs { position: absolute; inset: 16px; pointer-events: none; background: transparent; padding: 0; }
+  main.overlay .theirs h2 { display: none; }
+  main.overlay .drop:not(.has) { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Glyph comparison</h1>
+  <span class="lbl">Style</span>
+  <select id="style">
+    <option>Solid</option><option>Mesh</option><option>Inlay</option><option>Mosaic</option>
+    <option>Bead</option><option>Facet</option><option>Checker</option>
+  </select>
+  <span class="lbl">Text</span>
+  <input id="text" type="text" value="aegksRMKGSQ 2357&amp;" />
+  <span class="lbl">wght</span><input id="wght" type="number" min="100" max="900" step="50" value="400" />
+  <span class="lbl">grout</span><input id="grut" type="number" min="0" max="100" step="10" value="0" />
+  <span class="lbl">diag</span><input id="diag" type="number" min="0" max="100" step="10" value="0" />
+  <div class="seg" id="mode">
+    <button aria-pressed="true" data-mode="side">Side by side</button>
+    <button aria-pressed="false" data-mode="overlay">Overlay</button>
+  </div>
+  <span class="lbl">Opacity</span><input id="opacity" type="range" min="0" max="100" value="50" />
+</header>
+<main id="main">
+  <section class="pane">
+    <h2>modulotile</h2>
+    <div class="glyphs" id="glyphs"></div>
+  </section>
+  <section class="pane theirs">
+    <h2>Reference</h2>
+    <div class="drop" id="drop" tabindex="0">Paste (Ctrl/Cmd+V) or drop a screenshot of the other typeface here.<br>Set the same letters at the same cap height for a fair look.</div>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const glyphs = $('glyphs'), drop = $('drop'), main = $('main');
+  function render() {
+    glyphs.textContent = $('text').value;
+    glyphs.style.fontFamily = `'Modulotile ${$('style').value}', monospace`;
+    glyphs.style.fontVariationSettings = `'wght' ${$('wght').value}, 'wdth' 100, 'slnt' 0, 'GRUT' ${$('grut').value}, 'DIAG' ${$('diag').value}`;
+    const img = drop.querySelector('img');
+    if (img) img.style.opacity = main.classList.contains('overlay') ? $('opacity').value / 100 : 1;
+  }
+  ['style', 'text', 'wght', 'grut', 'diag', 'opacity'].forEach(id => $(id).addEventListener('input', render));
+  $('mode').addEventListener('click', e => {
+    const b = e.target.closest('button[data-mode]');
+    if (!b) return;
+    $('mode').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    main.classList.toggle('overlay', b.dataset.mode === 'overlay');
+    render();
+  });
+  function show(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    drop.replaceChildren(img);
+    drop.classList.add('has');
+    render();
+  }
+  window.addEventListener('paste', e => show([...e.clipboardData.files][0]));
+  drop.addEventListener('dragover', e => e.preventDefault());
+  drop.addEventListener('drop', e => { e.preventDefault(); show(e.dataTransfer.files[0]); });
+  render();
+})();
+</script>
+</body>
+</html>
