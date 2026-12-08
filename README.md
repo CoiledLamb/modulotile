@@ -2,21 +2,13 @@
 
 ![modulotile specimen banner](./assets/specimen.png)
 
-<!-- CLEO: your story, your words. The old version is below so you can keep or rework it.
-     "While trying to make a logo for my other repo, `technetile`, I stumbled on some genuinely
-     inspiring modular display fonts that were about 20–30× my budget for a free indie tool. So I
-     cobbled together modulotile, for anyone who's in a similar boat." -->
+I needed a font to use for my free tile texture maker, [technetile](https://github.com/CoiledLamb/technetile). After not finding anything that suited my project, I decided to make a modular font, and release it open source.
 
-A free modular typeface that's set like floor tile. Every letter is laid out from two pieces, a square and a quarter-circle, on a coarse grid. Two axes of its own push it further: **grout** opens gaps between the tiles, and **diagonal** cuts the curves down to straight 45° bevels.
+modulotile is set like floor tile. Every letter is laid out from two pieces, a square and a quarter-circle, on a coarse grid. Two axes of its own push it further: **grout** opens gaps between the tiles, and **diagonal** cuts the curves down to straight 45° bevels.
 
 The glyphs live as plain-text maps in Python (`glyphs.py`), and one script compiles them into 8 variable styles with Latin, Cyrillic and OpenType features baked in. Grab the fonts from Releases, or redraw a few letters in a text file and rebuild the family without a paid font editor.
 
 > **Playground and glyph editor:** [coiledlamb.github.io/modulotile](https://coiledlamb.github.io/modulotile/) (or open [`index.html`](./index.html) locally). Try every axis, toggle features, paint your own tiles.
-
-## Where it comes from
-
-<!-- CLEO: suggested wording, rewrite freely. -->
-modulotile was made for the wordmark of [technetile](https://github.com/CoiledLamb/technetile), and it owes a clear debt to [SYSTM](https://blazetype.eu/typefaces/systm-hybrid-reverse) by Blaze Type, a modular family also built from squares and quadrants on a grid. If you can afford it, look at SYSTM first. modulotile is its own drawing, with a tile-and-grout construction, and it's free for anyone it's out of reach for.
 
 ## The 8 styles
 
