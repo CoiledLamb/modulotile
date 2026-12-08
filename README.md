@@ -51,7 +51,7 @@ Drop `dist/web/` into your static assets and load `modulotile.css`:
 <link rel="stylesheet" href="/fonts/modulotile.css" />
 ```
 
-That's the slim set: weight, width and slant only, with grout and diagonal fixed at 0. If you want to animate `GRUT` or `DIAG`, load the full 5-axis set instead (Solid's Latin file is about 190 KB instead of about 70 KB). The hover in the example below needs the full set:
+That's the slim set: weight, width and slant only, with grout and diagonal fixed at 0. If you want to animate `GRUT` or `DIAG`, load the full 5-axis set instead (Solid's Latin file is about 230 KB instead of about 85 KB). The hover in the example below needs the full set:
 
 ```html
 <link rel="stylesheet" href="/fonts/full/modulotile-full.css" />
