@@ -5,7 +5,15 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
+  # Nightly full-glyph corner audit (09:00 UTC = 03:00 US Central).
+  schedule:
+    - cron: "0 9 * * *"
   workflow_dispatch:
+    inputs:
+      all_glyphs:
+        description: "Check every glyph at the extreme corners (slow)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,6 +25,9 @@ concurrency:
 
 env:
   PYTHON_VERSION: "3.12"
+  # PR and push runs check 7 sample glyphs at each extreme corner (seconds). The nightly run,
+  # release tags and an opted-in manual run check every glyph (minutes per style).
+  ALL_GLYPHS: ${{ github.event_name == 'schedule' || github.ref_type == 'tag' || inputs.all_glyphs == true }}
 
 jobs:
   # Read the style list from build_fonts.py so the matrix follows renames without edits here.
@@ -24,8 +35,19 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       styles: ${{ steps.styles.outputs.styles }}
+      run: ${{ steps.fresh.outputs.run }}
     steps:
       - uses: actions/checkout@v4
+
+      # The nightly run is skipped when main has had no commit in the last 24 hours, to save minutes.
+      - id: fresh
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 86400 ]; then
+            echo "main unchanged for 24h; skipping nightly run"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
       - id: styles
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -43,6 +65,7 @@ jobs:
   # extreme corners (nearly all of qa_check.py's run time). The rest of the QA runs in build-and-qa.
   build-style:
     needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -62,10 +85,11 @@ jobs:
           echo "DEPS_HASH=$(pip freeze | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
 
       # A hit means this exact style was already built and passed its corner audit with the same
-      # sources and dependency versions. Tags never use the cache: releases always build fresh.
+      # sources and dependency versions. Tags and full-glyph runs never use the cache: they always
+      # build fresh and audit every glyph.
       - name: Restore built style
         id: cache
-        if: github.ref_type != 'tag'
+        if: env.ALL_GLYPHS != 'true'
         uses: actions/cache/restore@v4
         with:
           path: dist
@@ -88,7 +112,9 @@ jobs:
           import qa_check
           style = os.environ["STYLE"]
           errors = []
-          qa_check.check_extreme_corners(Path(f"dist/Modulotile-{style}-VF.ttf"), style, errors)
+          all_glyphs = os.environ["ALL_GLYPHS"] == "true"
+          print(f"{style}: auditing {'every glyph' if all_glyphs else 'sample glyphs'} at 32 extreme corners")
+          qa_check.check_extreme_corners(Path(f"dist/Modulotile-{style}-VF.ttf"), style, errors, all_glyphs=all_glyphs)
           for e in errors:
               print("  [FAIL]", e)
           if errors:
@@ -114,8 +140,8 @@ jobs:
   # Join the styles, stitch the web CSS and build the release zip, then run the rest of qa_check.py.
   # Runs even if a corner audit failed, so one run shows every QA error (the run still fails).
   build-and-qa:
-    needs: build-style
-    if: ${{ !cancelled() }}
+    needs: [plan, build-style]
+    if: ${{ !cancelled() && needs.plan.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

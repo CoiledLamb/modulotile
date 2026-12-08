@@ -17,6 +17,7 @@ Audits every compiled artifact in dist/ for:
 Usage:
     python qa_check.py
     python qa_check.py --public-only   # Skip personal dist/logo/ checks (used in CI)
+    python qa_check.py --all-glyphs     # Check every glyph at the 32 extreme corners (slow; nightly CI)
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ import zipfile
 from pathlib import Path
 from typing import List, Tuple
 
+from fontTools import subset
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
@@ -116,8 +118,15 @@ def check_common_tables(f: TTFont, label: str, errors: List[str]) -> None:
         errors.append(f"{label}: missing OFL URL nameID 14")
 
 
-def check_extreme_corners(ttf_path: Path, style: str, errors: List[str]) -> None:
-    """Instantiate all 32 extreme (wght x wdth x slnt x GRUT x DIAG) corners and check bboxes + contour self-intersections."""
+CORNER_SAMPLE_GLYPHS = ["A", "H", "O", "S", "e", "zero", "uni0414"]
+
+
+def check_extreme_corners(ttf_path: Path, style: str, errors: List[str], all_glyphs: bool = False) -> None:
+    """Instantiate all 32 extreme (wght x wdth x slnt x GRUT x DIAG) corners and check bboxes + contour self-intersections.
+
+    By default only CORNER_SAMPLE_GLYPHS are checked, and the font is subset to them first so that
+    instancing takes seconds. all_glyphs=True checks every glyph (minutes per style; nightly + release CI).
+    """
     corners = [
         {"wght": w, "wdth": d, "slnt": s, "GRUT": g, "DIAG": dg}
         for w in (100, 900)
@@ -126,18 +135,31 @@ def check_extreme_corners(ttf_path: Path, style: str, errors: List[str]) -> None
         for g in (0, 100)
         for dg in (0, 100)
     ]
-    sample_glyphs = ["A", "H", "O", "S", "e", "zero", "uni0414"]
+    vf = TTFont(str(ttf_path))
+    if all_glyphs:
+        glyph_names = [gn for gn in vf.getGlyphOrder() if gn != ".notdef"]
+    else:
+        glyph_names = [gn for gn in CORNER_SAMPLE_GLYPHS if gn in vf.getGlyphOrder()]
+        opts = subset.Options()
+        opts.glyph_names = True
+        opts.notdef_outline = True
+        opts.layout_features = []
+        opts.name_IDs = ["*"]
+        opts.drop_tables = []
+        sub = subset.Subsetter(options=opts)
+        sub.populate(glyphs=glyph_names)
+        sub.subset(vf)
     for loc in corners:
-        vf = TTFont(str(ttf_path))
         inst = instantiateVariableFont(vf, loc, inplace=False)
         glyf = inst["glyf"]
         hmtx = inst["hmtx"]
-        for gn in sample_glyphs:
+        for gn in glyph_names:
             if gn not in glyf:
                 continue
             g = glyf[gn]
             g.recalcBounds(glyf)
-            if g.xMax <= g.xMin or g.yMax <= g.yMin:
+            # Empty glyphs (space and friends) legitimately have no outline, so no bbox.
+            if g.numberOfContours != 0 and (g.xMax <= g.xMin or g.yMax <= g.yMin):
                 errors.append(f"{style} corner {loc} glyph {gn}: invalid bbox")
             adv, _ = hmtx[gn]
             if adv <= 0:
@@ -162,6 +184,8 @@ def check_web_axes(font, path, expected_axes, errors):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--public-only", action="store_true", help="Skip personal dist/logo/ checks")
+    ap.add_argument("--all-glyphs", action="store_true",
+                    help="Check every glyph at the extreme corners, not just the 7 sample glyphs (slow)")
     args = ap.parse_args()
 
     errors: List[str] = []
@@ -233,7 +257,7 @@ def main() -> int:
                 errors.append(f"{label}: expected >=4 CPAL palettes")
 
         # Check all 8 extreme 3-axis corners + per-contour self-intersections!
-        check_extreme_corners(ttf_p, style, errors)
+        check_extreme_corners(ttf_p, style, errors, all_glyphs=args.all_glyphs)
 
         print(f"  [OK] {label:32s} | {len(f.getGlyphOrder()):4d} glyphs | {woff2_p.stat().st_size:7,d} B | STAT={stat.AxisValueCount} | 32 corners clean")
         checked += 1
