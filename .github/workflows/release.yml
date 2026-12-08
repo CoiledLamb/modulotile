@@ -39,8 +39,8 @@ jobs:
               raise SystemExit("ALL_STYLES not found in build_fonts.py")
           PY
 
-  # One runner per style: build the variable font + statics, then audit its extreme corners
-  # (the slow part of qa_check.py). Everything else in qa_check.py runs in the qa job.
+  # One runner per style: build the variable font, statics and web subsets, then audit its
+  # extreme corners (nearly all of qa_check.py's run time). The rest of the QA runs in build-and-qa.
   build-style:
     needs: plan
     runs-on: ubuntu-latest
@@ -69,13 +69,13 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: dist
-          key: style-${{ matrix.style }}-py${{ env.PYTHON_VERSION }}-${{ env.DEPS_HASH }}-${{ hashFiles('*.py', 'requirements.txt') }}
+          key: style-v2-${{ matrix.style }}-py${{ env.PYTHON_VERSION }}-${{ env.DEPS_HASH }}-${{ hashFiles('*.py', 'requirements.txt') }}
 
       - name: Build ${{ matrix.style }}
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           rm -rf dist
-          python build_fonts.py --styles "${{ matrix.style }}" --no-logo --no-web
+          python build_fonts.py --styles "${{ matrix.style }}" --no-logo
 
       - name: Audit ${{ matrix.style }} extreme corners
         if: steps.cache.outputs.cache-hit != 'true'
@@ -101,17 +101,21 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: dist
-          key: style-${{ matrix.style }}-py${{ env.PYTHON_VERSION }}-${{ env.DEPS_HASH }}-${{ hashFiles('*.py', 'requirements.txt') }}
+          key: style-v2-${{ matrix.style }}-py${{ env.PYTHON_VERSION }}-${{ env.DEPS_HASH }}-${{ hashFiles('*.py', 'requirements.txt') }}
 
+      # Uploaded even when the corner audit fails, so build-and-qa can still report everything else.
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: style-${{ matrix.style }}
           path: dist
           retention-days: 3
 
-  # Join the styles, build the web sets and release zip, then run the rest of qa_check.py.
+  # Join the styles, stitch the web CSS and build the release zip, then run the rest of qa_check.py.
+  # Runs even if a corner audit failed, so one run shows every QA error (the run still fails).
   build-and-qa:
     needs: build-style
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -130,21 +134,34 @@ jobs:
           pattern: style-*
           path: dist-styles
 
-      - name: Assemble dist, web sets and release zip
+      # Each style job wrote its own web subsets plus a stylesheet holding only that style's
+      # @font-face blocks. Join those blocks in ALL_STYLES order under the shared header, which is
+      # exactly what build_fonts.py writes when it builds every style in one go.
+      - name: Assemble dist, web stylesheets and release zip
         run: |
           rm -rf dist
           mkdir dist
           for d in dist-styles/style-*/; do cp -r "$d"/. dist/; done
           python - <<'PY'
           import sys
+          from pathlib import Path
           sys.argv = ["build_fonts.py"]
           import build_fonts as bf
-          built = {s: bf.OUT_DIR / f"{bf.FAMILY_NAME}-{s}-VF.ttf" for s in bf.ALL_STYLES}
-          missing = [str(p) for p in built.values() if not p.exists()]
+          missing = [s for s in bf.ALL_STYLES if not (bf.OUT_DIR / f"{bf.FAMILY_NAME}-{s}-VF.ttf").exists()]
           if missing:
               sys.exit(f"missing style builds: {missing}")
-          print("web css ->", bf.export_web_unicode_subsets(built))
-          print("zip     ->", bf.package_release_zip())
+          src = Path("dist-styles")
+          first = src / f"style-{bf.ALL_STYLES[0]}"
+          for rel in sorted(p.relative_to(first) for p in first.rglob("*.css")):
+              header, bodies = None, []
+              for style in bf.ALL_STYLES:
+                  text = (src / f"style-{style}" / rel).read_text(encoding="utf-8")
+                  start = text.index(f"/* {style} (")
+                  header = text[:start] if header is None else header
+                  bodies.append(text[start:])
+              (bf.OUT_DIR / rel).write_text(header + "\n".join(bodies), encoding="utf-8")
+              print("css ->", bf.OUT_DIR / rel)
+          print("zip ->", bf.package_release_zip())
           PY
 
       # Same audit as before, minus the corner checks, which every build-style job already ran.
