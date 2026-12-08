@@ -1,6 +1,6 @@
 window.MODULOTILE_DATA = {
   "familyName": "Modulotile",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "subDiv": 2,
   "cell": 120,
   "totalGlyphs": 639,
