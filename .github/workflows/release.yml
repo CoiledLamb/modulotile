@@ -10,28 +10,152 @@ on:
 permissions:
   contents: read
 
-jobs:
-  build-and-qa:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+# A new push to a PR cancels that PR's older run. main and tags always run to the end.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+env:
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  # Read the style list from build_fonts.py so the matrix follows renames without edits here.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      styles: ${{ steps.styles.outputs.styles }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: styles
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import ast, json
+          tree = ast.parse(open("build_fonts.py", encoding="utf-8").read())
+          for node in tree.body:
+              if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "ALL_STYLES" for t in node.targets):
+                  print("styles=" + json.dumps(ast.literal_eval(node.value)))
+                  break
+          else:
+              raise SystemExit("ALL_STYLES not found in build_fonts.py")
+          PY
+
+  # One runner per style: build the variable font + statics, then audit its extreme corners
+  # (the slow part of qa_check.py). Everything else in qa_check.py runs in the qa job.
+  build-style:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        style: ${{ fromJSON(needs.plan.outputs.styles) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          echo "DEPS_HASH=$(pip freeze | sha256sum | cut -c1-16)" >> "$GITHUB_ENV"
+
+      # A hit means this exact style was already built and passed its corner audit with the same
+      # sources and dependency versions. Tags never use the cache: releases always build fresh.
+      - name: Restore built style
+        id: cache
+        if: github.ref_type != 'tag'
+        uses: actions/cache/restore@v4
+        with:
+          path: dist
+          key: style-${{ matrix.style }}-py${{ env.PYTHON_VERSION }}-${{ env.DEPS_HASH }}-${{ hashFiles('*.py', 'requirements.txt') }}
+
+      - name: Build ${{ matrix.style }}
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rm -rf dist
+          python build_fonts.py --styles "${{ matrix.style }}" --no-logo --no-web
+
+      - name: Audit ${{ matrix.style }} extreme corners
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          STYLE: ${{ matrix.style }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          import qa_check
+          style = os.environ["STYLE"]
+          errors = []
+          qa_check.check_extreme_corners(Path(f"dist/Modulotile-{style}-VF.ttf"), style, errors)
+          for e in errors:
+              print("  [FAIL]", e)
+          if errors:
+              sys.exit(f"{style}: {len(errors)} corner error(s)")
+          print(f"{style}: extreme corners clean")
+          PY
+
+      - name: Save built style
+        if: steps.cache.outputs.cache-hit != 'true' && github.ref_type != 'tag'
+        uses: actions/cache/save@v4
+        with:
+          path: dist
+          key: style-${{ matrix.style }}-py${{ env.PYTHON_VERSION }}-${{ env.DEPS_HASH }}-${{ hashFiles('*.py', 'requirements.txt') }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: style-${{ matrix.style }}
+          path: dist
+          retention-days: 3
+
+  # Join the styles, build the web sets and release zip, then run the rest of qa_check.py.
+  build-and-qa:
+    needs: build-style
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Clean dist and build full 3-axis release bundle
+      - name: Collect built styles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: style-*
+          path: dist-styles
+
+      - name: Assemble dist, web sets and release zip
         run: |
           rm -rf dist
-          python build_fonts.py --no-logo --zip
+          mkdir dist
+          for d in dist-styles/style-*/; do cp -r "$d"/. dist/; done
+          python - <<'PY'
+          import sys
+          sys.argv = ["build_fonts.py"]
+          import build_fonts as bf
+          built = {s: bf.OUT_DIR / f"{bf.FAMILY_NAME}-{s}-VF.ttf" for s in bf.ALL_STYLES}
+          missing = [str(p) for p in built.values() if not p.exists()]
+          if missing:
+              sys.exit(f"missing style builds: {missing}")
+          print("web css ->", bf.export_web_unicode_subsets(built))
+          print("zip     ->", bf.package_release_zip())
+          PY
 
+      # Same audit as before, minus the corner checks, which every build-style job already ran.
       - name: Run strict automated QA audit
-        run: python qa_check.py --public-only
+        run: |
+          python - --public-only <<'PY'
+          import sys
+          import qa_check
+          qa_check.check_extreme_corners = lambda *args, **kwargs: None
+          sys.exit(qa_check.main())
+          PY
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
