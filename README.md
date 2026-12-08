@@ -2,7 +2,7 @@
 
 ![modulotile specimen banner](./assets/specimen.png)
 
-I needed a font to use for my free tile texture maker, [technetile](https://github.com/CoiledLamb/technetile). After not finding anything that suited my project, I decided to make a modular font, and release it open source.
+I needed a modular typeface for my free tile texture maker, [technetile](https://github.com/CoiledLamb/technetile). When nothing fit the project's needs, I created modulotile with AI-assisted Python tooling and released it open source under the [SIL Open Font License](./OFL.txt).
 
 modulotile is set like floor tile. Every letter is laid out from two pieces, a square and a quarter-circle, on a coarse grid. Two axes of its own push it further: **grout** opens gaps between the tiles, and **diagonal** cuts the curves down to straight 45° bevels.
 
